@@ -9,6 +9,7 @@ import {
   Task,
   TasksState,
   TaskStatus,
+  UpdateTaskPayload,
 } from '@features/board-tasks/models/tasks.models';
 import { compareValues } from '@features/board-tasks/utils/task.compare';
 import { computeKanbanPosition } from '@features/board-tasks/utils/task-position';
@@ -174,9 +175,29 @@ export const TaskStore = signalStore(
         patchState(store, { sortType });
       };
 
+      const updateTask = async (
+        taskId: string,
+        payload: UpdateTaskPayload,
+      ): Promise<boolean> => {
+        const boardId = store.boardId();
+        if (!boardId) return false;
+
+        try {
+          const saved = await firstValueFrom(
+            taskRepo.updateTask(boardId, taskId, payload),
+          );
+          if (store.boardId() === boardId) replaceTask(saved);
+          return true;
+        } catch (error) {
+          errorHandler.handle(error, 'TaskStore.updateTask');
+          return false;
+        }
+      };
+
       return {
         loadTasks,
         addTask,
+        updateTask,
         moveTask,
         deleteTask,
         setSortOption,

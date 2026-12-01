@@ -84,7 +84,7 @@
                 <div
                   class="bg-primary-50 text-primary-600 dark:bg-primary-900/20 dark:text-primary-400 dark:ring-surface-800 flex size-5 items-center justify-center rounded-full text-[9px] font-bold ring-1 ring-white"
                 >
-                  {{ 'AF' }}
+                  {{ initialsOf(task.assigneeId) }}
                 </div>
               } @else {
                 <span></span>
@@ -157,3 +157,6 @@
     </div>
   }
 </div>
+@if (selectedTask(); as task) {
+  <app-task-dialog [task]="task" [boardId]="boardId()" (closed)="closeTask()" />
+}

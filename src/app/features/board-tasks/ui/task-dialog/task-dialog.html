@@ -1,0 +1,135 @@
+<p-dialog
+  header="Task"
+  appendTo="body"
+  [(visible)]="open"
+  [modal]="true"
+  [draggable]="false"
+  [dismissableMask]="true"
+  [style]="{ width: '60rem', maxWidth: '95vw' }"
+  (onHide)="closed.emit()"
+>
+  <div class="grid gap-6 md:grid-cols-2">
+    <section class="flex flex-col gap-4">
+      <div class="flex flex-col gap-1.5">
+        <label
+          for="task-title"
+          class="text-surface-600 dark:text-surface-300 text-xs font-medium"
+        >
+          Title
+        </label>
+        <input
+          #titleInput
+          id="task-title"
+          type="text"
+          maxlength="255"
+          class="border-surface-200 dark:border-surface-700 dark:bg-surface-800/50 focus:border-primary-400 focus:ring-primary-400/20 rounded-lg border bg-white/80 px-3 py-2 text-sm outline-none focus:ring-2"
+          [value]="title()"
+          (input)="title.set(titleInput.value)"
+        />
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label
+          for="task-description"
+          class="text-surface-600 dark:text-surface-300 text-xs font-medium"
+        >
+          Description
+        </label>
+        <textarea
+          #descriptionInput
+          id="task-description"
+          rows="5"
+          maxlength="10000"
+          class="border-surface-200 dark:border-surface-700 dark:bg-surface-800/50 focus:border-primary-400 focus:ring-primary-400/20 resize-none rounded-lg border bg-white/80 px-3 py-2 text-sm outline-none focus:ring-2"
+          [value]="description()"
+          (input)="description.set(descriptionInput.value)"
+        ></textarea>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div class="flex flex-col gap-1.5">
+          <label
+            for="task-priority"
+            class="text-surface-600 dark:text-surface-300 text-xs font-medium"
+          >
+            Priority
+          </label>
+          <select
+            #prioritySelect
+            id="task-priority"
+            class="border-surface-200 dark:border-surface-700 dark:bg-surface-800 rounded-lg border bg-white px-2 py-2 text-sm capitalize"
+            (change)="onPriorityChange(prioritySelect.value)"
+          >
+            @for (item of priorities; track item) {
+              <option [value]="item" [selected]="priority() === item">
+                {{ item }}
+              </option>
+            }
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label
+            for="task-due"
+            class="text-surface-600 dark:text-surface-300 text-xs font-medium"
+          >
+            Due date
+          </label>
+          <input
+            #dueInput
+            id="task-due"
+            type="date"
+            class="border-surface-200 dark:border-surface-700 dark:bg-surface-800/50 rounded-lg border bg-white/80 px-2 py-2 text-sm"
+            [value]="dueDate()"
+            (input)="dueDate.set(dueInput.value)"
+          />
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label
+          for="task-assignee"
+          class="text-surface-600 dark:text-surface-300 text-xs font-medium"
+        >
+          Assignee
+        </label>
+        <select
+          #assigneeSelect
+          id="task-assignee"
+          class="border-surface-200 dark:border-surface-700 dark:bg-surface-800 rounded-lg border bg-white px-2 py-2 text-sm"
+          (change)="assigneeId.set(assigneeSelect.value)"
+        >
+          <option value="" [selected]="assigneeId() === ''">Unassigned</option>
+          @for (member of members(); track member.userId) {
+            <option
+              [value]="member.userId"
+              [selected]="assigneeId() === member.userId"
+            >
+              {{ member.name }}
+            </option>
+          }
+        </select>
+      </div>
+
+      <button
+        type="button"
+        class="bg-primary-500 hover:bg-primary-600 self-start rounded-lg px-5 py-2 text-sm font-medium text-white transition-colors disabled:cursor-not-allowed disabled:opacity-60"
+        [disabled]="!canSave()"
+        (click)="save()"
+      >
+        @if (isSaving()) {
+          <i class="pi pi-spinner pi-spin mr-1 text-sm"></i>
+        }
+        Save
+      </button>
+    </section>
+
+    <section>
+      <app-task-comments
+        [boardId]="boardId()"
+        [taskId]="task().id"
+        [role]="myRole()"
+      />
+    </section>
+  </div>
+</p-dialog>

@@ -1,26 +1,60 @@
 import { CdkDragDrop, DragDropModule } from '@angular/cdk/drag-drop';
 import { DatePipe } from '@angular/common';
-import { Component, inject, input } from '@angular/core';
+import {
+  Component,
+  computed,
+  inject,
+  input,
+  signal,
+  OnInit,
+} from '@angular/core';
 import { NotificationsService } from '@core/services/notifications.service';
+import { MembersStore } from '@core/stores/members.store';
 import { TaskStore } from '@core/stores/task.store';
 import {
   Task,
   TaskPriority,
   TaskStatus,
 } from '@features/board-tasks/models/tasks.models';
+import { TaskDialog } from '@features/board-tasks/ui/task-dialog/task-dialog';
 import { KANBAN_COLS } from '@features/board-tasks/utils/board-layout.constants';
+import { getInitials } from '@shared/utils/text.utils';
 
 @Component({
   selector: 'app-kanban-view',
-  imports: [DatePipe, DragDropModule],
+  imports: [DatePipe, DragDropModule, TaskDialog],
   templateUrl: './kanban-view.html',
   styleUrl: './kanban-view.css',
 })
-export class KanbanView {
+export class KanbanView implements OnInit {
   public readonly boardId = input.required<string>();
 
   private taskStore = inject(TaskStore);
   private notify = inject(NotificationsService);
+  private membersStore = inject(MembersStore);
+
+  private readonly selectedId = signal<string | null>(null);
+  // Read from the store: after "Save" the dialog gets the new data automatically
+  protected readonly selectedTask = computed(
+    () =>
+      this.taskStore.tasks().find((task) => task.id === this.selectedId()) ??
+      null,
+  );
+
+  ngOnInit(): void {
+    void this.membersStore.load(this.boardId()); // names for the avatars and the assignee list
+  }
+
+  protected initialsOf(userId: string | null): string {
+    const member = userId
+      ? this.membersStore.byUserId().get(userId)
+      : undefined;
+    return member ? getInitials(member.name) : '?';
+  }
+
+  protected closeTask(): void {
+    this.selectedId.set(null);
+  }
 
   protected tasks = this.taskStore.kanbanTasks;
   protected canReorder = this.taskStore.canReorder;
@@ -110,7 +144,7 @@ export class KanbanView {
     void this.taskStore.deleteTask(taskId);
   }
 
-  protected openTask(_task: Task): void {
-    // The task dialog comes later. (Old code called normalizePositions here.)
+  protected openTask(task: Task): void {
+    this.selectedId.set(task.id);
   }
 }

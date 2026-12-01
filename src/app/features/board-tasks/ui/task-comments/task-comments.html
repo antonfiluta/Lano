@@ -1,0 +1,123 @@
+<div class="flex h-full flex-col gap-3">
+  <h3 class="text-surface-700 dark:text-surface-200 text-sm font-semibold">
+    Comments ({{ items().length }})
+  </h3>
+
+  <div class="flex flex-col gap-1.5">
+    <textarea
+      #draftInput
+      rows="3"
+      maxlength="10000"
+      aria-label="Write a comment"
+      placeholder="Write a comment… (Ctrl+Enter to send)"
+      class="border-surface-200 dark:border-surface-700 dark:bg-surface-800/50 focus:border-primary-400 focus:ring-primary-400/20 w-full resize-none rounded-lg border bg-white/80 px-3 py-2 text-sm outline-none focus:ring-2"
+      [value]="draft()"
+      (input)="draft.set(draftInput.value)"
+      (keydown.control.enter)="send()"
+      (keydown.meta.enter)="send()"
+    ></textarea>
+    <button
+      type="button"
+      class="bg-primary-500 hover:bg-primary-600 self-end rounded-lg px-4 py-1.5 text-sm font-medium text-white transition-colors disabled:cursor-not-allowed disabled:opacity-60"
+      [disabled]="store.isSaving() || !draft().trim()"
+      (click)="send()"
+    >
+      Send
+    </button>
+  </div>
+
+  <div class="flex max-h-80 flex-col gap-3 overflow-y-auto pr-1">
+    @if (store.isLoading()) {
+      <p class="text-surface-500 text-sm">Loading…</p>
+    }
+
+    @for (item of items(); track item.comment.id) {
+      <article class="flex gap-2.5">
+        <div
+          class="bg-primary-100 text-primary-600 dark:bg-primary-800 dark:text-primary-200 flex size-8 shrink-0 items-center justify-center rounded-full text-[11px] font-bold"
+        >
+          {{ item.initials }}
+        </div>
+
+        <div class="min-w-0 flex-1">
+          <div class="flex flex-wrap items-baseline gap-x-2">
+            <span
+              class="text-surface-800 dark:text-surface-100 text-sm font-semibold"
+            >
+              {{ item.comment.authorName }}
+            </span>
+            <span class="text-surface-400 text-xs">
+              {{ item.comment.createdAt | date: 'MMM d, HH:mm' }}
+            </span>
+            @if (item.edited) {
+              <span class="text-surface-400 text-xs italic">(edited)</span>
+            }
+          </div>
+
+          @if (editingId() === item.comment.id) {
+            <textarea
+              #editInput
+              rows="3"
+              maxlength="10000"
+              aria-label="Edit comment"
+              class="border-surface-200 dark:border-surface-700 dark:bg-surface-800/50 mt-1 w-full resize-none rounded-lg border bg-white/80 px-3 py-2 text-sm outline-none"
+              [value]="editDraft()"
+              (input)="editDraft.set(editInput.value)"
+            ></textarea>
+            <div class="mt-1 flex gap-2">
+              <button
+                type="button"
+                class="bg-primary-500 rounded-md px-3 py-1 text-xs font-medium text-white disabled:opacity-60"
+                [disabled]="store.isSaving() || !editDraft().trim()"
+                (click)="saveEdit(item.comment.id)"
+              >
+                Save
+              </button>
+              <button
+                type="button"
+                class="text-surface-500 rounded-md px-3 py-1 text-xs"
+                (click)="cancelEdit()"
+              >
+                Cancel
+              </button>
+            </div>
+          } @else {
+            <p
+              class="text-surface-700 dark:text-surface-300 text-sm wrap-break-word whitespace-pre-wrap"
+            >
+              {{ item.comment.content }}
+            </p>
+            @if (item.isMine || item.canDelete) {
+              <div class="mt-0.5 flex gap-3">
+                @if (item.isMine) {
+                  <button
+                    type="button"
+                    class="text-surface-400 hover:text-surface-700 dark:hover:text-surface-200 text-xs"
+                    (click)="startEdit(item.comment)"
+                  >
+                    Edit
+                  </button>
+                }
+                @if (item.canDelete) {
+                  <button
+                    type="button"
+                    class="text-surface-400 text-xs hover:text-red-500"
+                    (click)="confirmDelete(item.comment)"
+                  >
+                    Delete
+                  </button>
+                }
+              </div>
+            }
+          }
+        </div>
+      </article>
+    } @empty {
+      @if (!store.isLoading()) {
+        <p class="text-surface-400 text-sm">No comments yet.</p>
+      }
+    }
+  </div>
+</div>
+
+<p-confirmdialog appendTo="body" />

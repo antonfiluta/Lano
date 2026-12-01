@@ -1,0 +1,136 @@
+<button
+  type="button"
+  class="border-surface-200/60 dark:border-surface-700/60 text-surface-600 dark:text-surface-300 hover:bg-surface-100/80 dark:bg-surface-900/60 dark:hover:bg-surface-800/60 flex items-center gap-2 rounded-lg border bg-white/70 px-3 py-1.5 text-sm transition-colors"
+  (click)="open.set(true)"
+>
+  <i class="pi pi-users text-sm"></i>
+  <span class="font-medium tabular-nums">{{ store.count() }}</span>
+  <span class="sr-only">Board members</span>
+</button>
+
+<p-dialog
+  header="Board members"
+  appendTo="body"
+  [(visible)]="open"
+  [modal]="true"
+  [draggable]="false"
+  [dismissableMask]="true"
+  [style]="{ width: '34rem', maxWidth: '95vw' }"
+>
+  @if (canInvite()) {
+    <form class="mb-4 flex gap-2" (submit)="invite($event)">
+      <input
+        #emailInput
+        type="email"
+        aria-label="Email of the user to invite"
+        placeholder="Invite by email"
+        class="border-surface-200 dark:border-surface-700 dark:bg-surface-800/50 focus:border-primary-400 focus:ring-primary-400/20 min-w-0 flex-1 rounded-lg border bg-white/80 px-3 py-2 text-sm outline-none focus:ring-2"
+        [value]="email()"
+        (input)="email.set(emailInput.value)"
+      />
+      <button
+        type="submit"
+        class="bg-primary-500 hover:bg-primary-600 flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-white transition-colors disabled:cursor-not-allowed disabled:opacity-60"
+        [disabled]="store.isSaving() || !email().trim()"
+      >
+        <i class="pi pi-user-plus text-sm"></i>
+        Invite
+      </button>
+    </form>
+  }
+
+  @if (store.isLoading() && rows().length === 0) {
+    <p class="text-surface-500 text-sm">Loading…</p>
+  }
+
+  <ul class="flex flex-col gap-2">
+    @for (row of rows(); track row.member.userId) {
+      <li
+        class="border-surface-200/60 dark:border-surface-700/60 flex items-center gap-3 rounded-xl border px-3 py-2"
+      >
+        <div
+          class="bg-primary-100 text-primary-600 dark:bg-primary-800 dark:text-primary-200 flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-bold"
+        >
+          {{ row.initials }}
+        </div>
+
+        <div class="min-w-0 flex-1">
+          <p
+            class="text-surface-800 dark:text-surface-100 truncate text-sm font-semibold"
+          >
+            {{ row.member.name }}
+            @if (row.isMe) {
+              <span class="text-surface-400 font-normal">(you)</span>
+            }
+          </p>
+          <p class="text-surface-500 dark:text-surface-400 truncate text-xs">
+            {{ row.member.email }}
+          </p>
+        </div>
+
+        @if (row.canChangeRole) {
+          <select
+            class="border-surface-200 dark:border-surface-700 dark:bg-surface-800 rounded-lg border bg-white px-2 py-1 text-xs"
+            [attr.aria-label]="'Role of ' + row.member.name"
+            (change)="onRoleChange(row.member, $event)"
+          >
+            <option value="member" [selected]="row.member.role === 'member'">
+              Member
+            </option>
+            <option
+              value="moderator"
+              [selected]="row.member.role === 'moderator'"
+            >
+              Moderator
+            </option>
+          </select>
+        } @else {
+          <span
+            class="bg-surface-100 dark:bg-surface-800 text-surface-600 dark:text-surface-300 rounded-md px-2 py-1 text-xs font-medium capitalize"
+            [class.text-primary-600!]="row.member.role === 'owner'"
+          >
+            {{ row.member.role }}
+          </span>
+        }
+
+        @if (row.canTransfer) {
+          <button
+            type="button"
+            title="Transfer ownership"
+            class="text-surface-400 hover:text-surface-700 dark:hover:text-surface-200 flex size-7 items-center justify-center rounded-lg"
+            (click)="confirmTransfer(row.member)"
+          >
+            <i class="pi pi-key text-xs"></i>
+            <span class="sr-only"
+              >Transfer ownership to {{ row.member.name }}</span
+            >
+          </button>
+        }
+        @if (row.canRemove) {
+          <button
+            type="button"
+            title="Remove from board"
+            class="text-surface-400 flex size-7 items-center justify-center rounded-lg hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-900/20"
+            (click)="confirmRemove(row.member)"
+          >
+            <i class="pi pi-user-minus text-xs"></i>
+            <span class="sr-only">Remove {{ row.member.name }}</span>
+          </button>
+        }
+        @if (row.canLeave) {
+          <button
+            type="button"
+            title="Leave board"
+            class="text-surface-400 flex size-7 items-center justify-center rounded-lg hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-900/20"
+            (click)="confirmLeave()"
+          >
+            <i class="pi pi-sign-out text-xs"></i>
+            <span class="sr-only">Leave board</span>
+          </button>
+        }
+      </li>
+    }
+  </ul>
+</p-dialog>
+
+<p-confirmdialog appendTo="body" />
