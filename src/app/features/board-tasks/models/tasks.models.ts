@@ -1,6 +1,36 @@
-import { Database } from '@shared/types/database.types';
+export type TaskStatus = 'to-do' | 'in-progress' | 'completed';
+export type TaskPriority = 'low' | 'medium' | 'high';
+export type BoardView = 'kanban' | 'list' | 'calendar' | 'chart' | 'statistics';
+
+export type SortOptions =
+  | 'title'
+  | 'status'
+  | 'position'
+  | 'priority'
+  | 'dueDate';
+export type SortType = 'asc' | 'desc';
+
+export interface Task {
+  id: string;
+  boardId: string;
+  title: string;
+  description: string | null;
+  status: TaskStatus;
+  priority: TaskPriority;
+  kanbanPosition: number;
+  listPosition: number;
+  assigneeId: string | null;
+  createdById: string;
+  creditedUserId: string;
+  dueDate: string | null;
+  completedAt: string | null;
+  hiddenAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
 
 export interface TasksState {
+  boardId: string | null;
   tasks: Task[];
   filters: string[];
   sortBy: SortOptions;
@@ -9,31 +39,22 @@ export interface TasksState {
   error: boolean;
 }
 
-export type TaskStatus = 'to-do' | 'in-progress' | 'completed';
-export type TaskPriority = 'low' | 'medium' | 'high';
-export type BoardView = 'kanban' | 'list' | 'calendar' | 'chart' | 'statistics';
-
-export type SortOptions = Extract<
-  keyof Task,
-  'title' | 'status' | 'position' | 'priority' | 'dueDate'
->;
-export type SortType = 'asc' | 'desc';
-
-export interface Task {
-  boardId: string;
-  id: string;
+export interface CreateTaskPayload {
   title: string;
-  status: TaskStatus;
-  hidden: boolean;
-  position: number;
-  priority: TaskPriority | null;
-  description: string | null;
-  dueDate: string | null;
-  assigneeId: string | null;
-  createdAt: string;
+  description?: string | null;
+  status?: TaskStatus;
+  priority?: TaskPriority;
+  assigneeId?: string | null;
+  dueDate?: string | null;
 }
 
-export type RawTask = Database['public']['Tables']['tasks']['Row'];
+export type UpdateTaskPayload = Partial<Omit<CreateTaskPayload, 'status'>>;
+
+export interface MoveTaskPayload {
+  status: TaskStatus;
+  afterTaskId: string | null;
+  beforeTaskId: string | null;
+}
 
 export interface SafeAction {
   action: () => void;
@@ -46,5 +67,3 @@ export interface KanbanCol {
   type: TaskStatus;
   color: string;
 }
-
-export type TaskUpdates = Partial<RawTask>;

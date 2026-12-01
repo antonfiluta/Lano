@@ -107,10 +107,6 @@
         <div
           class="group border-surface-200/50 dark:border-surface-700/50 dark:bg-surface-900/70 relative overflow-hidden rounded-xl border bg-white/70 p-5 shadow-sm backdrop-blur-sm transition-all hover:shadow-md"
         >
-          <div
-            class="absolute inset-0 bg-linear-to-br opacity-10 transition-opacity group-hover:opacity-20"
-            [class]="board.background"
-          ></div>
           <div class="relative flex items-start justify-between">
             <div class="flex items-center gap-3">
               <div
@@ -123,7 +119,7 @@
                   {{ board.title }}
                 </h3>
                 <p class="text-surface-500 dark:text-surface-400 text-sm">
-                  {{ board.tasks }} tasks
+                  {{ board.taskCount }} tasks
                 </p>
               </div>
             </div>

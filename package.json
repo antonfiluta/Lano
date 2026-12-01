@@ -11,8 +11,7 @@
     "lint:fix": "ng lint --fix",
     "format": "prettier . --write",
     "format:check": "prettier . --check",
-    "prepare": "husky install",
-    "gen-types": "supabase gen types typescript --project-id srqiqjxsehhdthcvyylk --schema public > src/app/shared/types/database.types.ts"
+    "prepare": "husky install"
   },
   "private": true,
   "packageManager": "npm@11.12.1",
@@ -28,11 +27,9 @@
     "@ngrx/signals": "^21.1.0",
     "@primeicons/angular": "^8.0.0-alpha.1",
     "@primeuix/themes": "^2.0.3",
-    "@supabase/supabase-js": "^2.105.4",
     "primeicons": "^7.0.0",
     "primeng": "^21.1.9",
     "rxjs": "~7.8.0",
-    "supabase": "^2.98.2",
     "tailwindcss-primeui": "^0.6.1",
     "tslib": "^2.3.0"
   },

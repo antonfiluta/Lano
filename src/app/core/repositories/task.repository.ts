@@ -1,37 +1,51 @@
+import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
-import { SupabaseService } from '@core/services/supabase.service';
-import { TaskUpdates } from '@features/board-tasks/models/tasks.models';
+import { environment } from '@env/environment';
+import {
+  CreateTaskPayload,
+  MoveTaskPayload,
+  Task,
+  UpdateTaskPayload,
+} from '@features/board-tasks/models/tasks.models';
 
 @Service()
 export class TaskRepository {
-  private supabaseService = inject(SupabaseService);
+  private readonly http = inject(HttpClient);
 
-  private get supabase() {
-    return this.supabaseService.client;
+  private url(boardId: string): string {
+    return `${environment.apiUrl}/boards/${boardId}/tasks`;
   }
 
   public getTasks(boardId: string) {
-    return this.supabase.from('tasks').select('*').eq('board_id', boardId);
+    return this.http.get<Task[]>(this.url(boardId));
   }
 
-  public addTask(boardId: string, userId: string, details: TaskUpdates) {
-    return this.supabase
-      .from('tasks')
-      .insert({ board_id: boardId, created_by: userId, ...details })
-      .select()
-      .single();
+  public addTask(boardId: string, payload: CreateTaskPayload) {
+    return this.http.post<Task>(this.url(boardId), payload);
   }
 
-  public deleteTask(taskId: string) {
-    return this.supabase.from('tasks').delete().eq('id', taskId);
+  public updateTask(
+    boardId: string,
+    taskId: string,
+    payload: UpdateTaskPayload,
+  ) {
+    return this.http.patch<Task>(`${this.url(boardId)}/${taskId}`, payload);
   }
 
-  public updateTask(taskId: string, updates: TaskUpdates) {
-    return this.supabase
-      .from('tasks')
-      .update(updates)
-      .eq('id', taskId)
-      .select()
-      .single();
+  public deleteTask(boardId: string, taskId: string) {
+    return this.http.delete<void>(`${this.url(boardId)}/${taskId}`);
+  }
+
+  public moveTask(boardId: string, taskId: string, payload: MoveTaskPayload) {
+    return this.http.patch<Task>(
+      `${this.url(boardId)}/${taskId}/move`,
+      payload,
+    );
+  }
+
+  public setHidden(boardId: string, taskId: string, hidden: boolean) {
+    return this.http.patch<Task>(`${this.url(boardId)}/${taskId}/hidden`, {
+      hidden,
+    });
   }
 }

@@ -1,30 +1,39 @@
-import { SortOptions, Task } from '../models/tasks.models';
-import { TASK_PRIORITY, TASK_STATUSES } from './board-layout.constants';
+import {
+  SortOptions,
+  Task,
+  TaskPriority,
+  TaskStatus,
+} from '../models/tasks.models';
 
-export function compareValues(taskA: Task, taskB: Task, sortBy: SortOptions) {
-  let a: unknown;
-  let b: unknown;
+const PRIORITY_RANK: Record<TaskPriority, number> = {
+  low: 0,
+  medium: 1,
+  high: 2,
+};
+const STATUS_RANK: Record<TaskStatus, number> = {
+  'to-do': 0,
+  'in-progress': 1,
+  completed: 2,
+};
 
-  if (sortBy === 'status') {
-    a = TASK_STATUSES[taskA.status];
-    b = TASK_STATUSES[taskB.status];
-  } else if (sortBy === 'priority') {
-    a = TASK_PRIORITY[taskA.priority || 'low'];
-    b = TASK_PRIORITY[taskB.priority || 'low'];
-  } else {
-    a = taskA[sortBy];
-    b = taskB[sortBy];
+function compareNullable(a: string | null, b: string | null): number {
+  if (a === b) return 0;
+  if (a === null) return 1;
+  if (b === null) return -1;
+  return a.localeCompare(b);
+}
+
+export function compareValues(a: Task, b: Task, sortBy: SortOptions): number {
+  switch (sortBy) {
+    case 'title':
+      return a.title.localeCompare(b.title);
+    case 'status':
+      return STATUS_RANK[a.status] - STATUS_RANK[b.status];
+    case 'priority':
+      return PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority];
+    case 'dueDate':
+      return compareNullable(a.dueDate, b.dueDate);
+    case 'position':
+      return a.kanbanPosition - b.kanbanPosition; // the list view will use listPosition
   }
-
-  if (typeof a === 'number' && typeof b === 'number') {
-    return a - b;
-  }
-
-  if (a instanceof Date && b instanceof Date) {
-    return a.getTime() - b.getTime();
-  }
-
-  const aStr = String(a);
-  const bStr = String(b);
-  return aStr.localeCompare(bStr);
 }

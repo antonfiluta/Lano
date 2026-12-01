@@ -1,30 +1,29 @@
-import { inject } from '@angular/core';
+import { computed, inject } from '@angular/core';
+import { Router } from '@angular/router';
 import { BoardRepository } from '@core/repositories/board.repository';
+import { DashboardRepository } from '@core/repositories/dashboard.repository';
+import { ErrorHandler } from '@core/services/error-handler';
+import { NotificationsService } from '@core/services/notifications.service';
 import {
   BoardState,
   BoardUpdates,
 } from '@features/boards-overview/models/board.models';
 import {
-  extractStats,
-  mapBoard,
-} from '@features/boards-overview/utils/board.mapper';
-import {
   patchState,
   signalStore,
   withComputed,
-  withHooks,
   withMethods,
   withState,
 } from '@ngrx/signals';
+import { toLocalDateString } from '@shared/utils/date.utils';
+import { firstValueFrom } from 'rxjs';
 import { AuthStore } from './auth.store';
-import { ErrorHandler } from '@core/services/error-handler';
-import { NotificationsService } from '@core/services/notifications.service';
-import { Router } from '@angular/router';
 
 const initialBoardState: BoardState = {
   boards: [],
   stats: null,
   boardSearchQuery: '',
+  loadedFor: null,
   isLoading: false,
   error: false,
 };
@@ -33,135 +32,108 @@ export const BoardStore = signalStore(
   { providedIn: 'root' },
   withState(initialBoardState),
   withComputed((store) => ({
-    filteredBoards: () => {
-      const boards = store.boards();
+    filteredBoards: computed(() => {
       const query = store.boardSearchQuery().toLowerCase().trim();
+      const boards = store.boards();
 
-      const filtered = query
+      return query
         ? boards.filter((board) => board.title.toLowerCase().includes(query))
         : boards;
-
-      return filtered;
-    },
+    }),
   })),
   withMethods(
     (
       store,
       boardRepo = inject(BoardRepository),
+      dashboardRepo = inject(DashboardRepository),
       authStore = inject(AuthStore),
       errorHandler = inject(ErrorHandler),
       notify = inject(NotificationsService),
       router = inject(Router),
     ) => {
-      const withLoading = async (fn: () => void) => {
+      const withLoading = async (fn: () => Promise<void>): Promise<boolean> => {
         patchState(store, { isLoading: true, error: false });
 
         try {
           await fn();
-          patchState(store, {
-            isLoading: false,
-          });
+          patchState(store, { isLoading: false });
+          return true;
         } catch (error) {
-          errorHandler.handle(error);
-
-          patchState(store, {
-            error: true,
-            isLoading: false,
-          });
+          errorHandler.handle(error, 'BoardStore');
+          patchState(store, { error: true, isLoading: false });
+          return false;
         }
       };
 
-      const loadBoards = async () => {
-        withLoading(async () => {
-          const { data, error } = await boardRepo.getBoardsWithStats();
-
-          if (error) throw error;
-
-          const { stats, boards } = extractStats(data);
-
-          patchState(store, {
-            stats,
-            boards,
-          });
-        });
+      // One request gives the board list and the statistics.
+      const fetchDashboard = async (): Promise<void> => {
+        const { stats, boards } = await firstValueFrom(
+          dashboardRepo.getStats(toLocalDateString()),
+        );
+        patchState(store, { stats, boards });
       };
 
-      const addBoard = async () => {
+      const load = () =>
         withLoading(async () => {
-          const owner_id = authStore.user()?.id;
-          if (!owner_id) throw new Error('User is undefiend');
-
-          const { data, error } = await boardRepo.addBoard(owner_id);
-          if (error) throw error;
-
-          const board = mapBoard(data);
-
-          patchState(store, {
-            boards: [...store.boards(), board],
-          });
+          const userId = authStore.user()?.id ?? null;
+          if (store.loadedFor() !== userId) {
+            // another user signed in: never show the data of the previous one
+            patchState(store, { boards: [], stats: null, loadedFor: userId });
+          }
+          await fetchDashboard();
         });
-      };
 
-      const deleteBoard = async (boardId: string) => {
+      const addBoard = () =>
         withLoading(async () => {
-          const { error } = await boardRepo.deleteBoard(boardId);
+          await firstValueFrom(boardRepo.addBoard({}));
+          await fetchDashboard(); // the new board and the new numbers come from the server
+        });
 
-          if (error) throw error;
+      const deleteBoard = (boardId: string) =>
+        withLoading(async () => {
+          await firstValueFrom(boardRepo.deleteBoard(boardId));
 
           notify.success({
             summary: 'Deleted',
             detail: 'Board deleted successfully',
           });
-
-          router.navigateByUrl('/boards');
-
           patchState(store, {
             boards: store.boards().filter((board) => board.id !== boardId),
           });
+          void router.navigateByUrl('/boards');
+
+          await fetchDashboard();
         });
-      };
 
-      const updateBoard = async (boardId: string, updates: BoardUpdates) => {
+      const updateBoard = (boardId: string, updates: BoardUpdates) =>
         withLoading(async () => {
-          const { error } = await boardRepo.updateBoard(boardId, updates);
-
-          if (error) throw error;
+          const saved = await firstValueFrom(
+            boardRepo.updateBoard(boardId, updates),
+          );
 
           notify.success({
             summary: 'Updated',
             detail: 'Board updated successfully',
           });
-
           patchState(store, {
-            boards: store.boards().map((board) => {
-              if (board.id === boardId) {
-                return {
-                  ...board,
-                  ...updates,
-                };
-              }
-              return board;
-            }),
+            boards: store.boards().map((board) =>
+              board.id === boardId
+                ? {
+                    ...board,
+                    title: saved.title,
+                    icon: saved.icon,
+                    description: saved.description,
+                  }
+                : board,
+            ),
           });
         });
-      };
 
       const searchBoard = (boardSearchQuery: string) => {
-        patchState(store, {
-          boardSearchQuery,
-        });
+        patchState(store, { boardSearchQuery });
       };
 
-      return {
-        _loadBoards: loadBoards,
-        addBoard,
-        deleteBoard,
-        updateBoard,
-        searchBoard,
-      };
+      return { load, addBoard, deleteBoard, updateBoard, searchBoard };
     },
   ),
-  withHooks((store) => ({
-    onInit: store._loadBoards,
-  })),
 );

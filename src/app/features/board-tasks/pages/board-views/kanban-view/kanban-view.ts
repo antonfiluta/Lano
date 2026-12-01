@@ -1,23 +1,18 @@
-import { Component, effect, inject, input } from '@angular/core';
-import { CommonModule, DatePipe } from '@angular/common';
+import { CdkDragDrop, DragDropModule } from '@angular/cdk/drag-drop';
+import { DatePipe } from '@angular/common';
+import { Component, inject, input } from '@angular/core';
+import { NotificationsService } from '@core/services/notifications.service';
 import { TaskStore } from '@core/stores/task.store';
-import { KANBAN_COLS } from '@features/board-tasks/utils/board-layout.constants';
 import {
   Task,
   TaskPriority,
   TaskStatus,
 } from '@features/board-tasks/models/tasks.models';
-import {
-  DragDropModule,
-  CdkDragDrop,
-  moveItemInArray,
-  transferArrayItem,
-} from '@angular/cdk/drag-drop';
+import { KANBAN_COLS } from '@features/board-tasks/utils/board-layout.constants';
 
 @Component({
   selector: 'app-kanban-view',
-  standalone: true,
-  imports: [CommonModule, DatePipe, DragDropModule],
+  imports: [DatePipe, DragDropModule],
   templateUrl: './kanban-view.html',
   styleUrl: './kanban-view.css',
 })
@@ -25,72 +20,42 @@ export class KanbanView {
   public readonly boardId = input.required<string>();
 
   private taskStore = inject(TaskStore);
+  private notify = inject(NotificationsService);
 
   protected tasks = this.taskStore.kanbanTasks;
+  protected canReorder = this.taskStore.canReorder;
   protected cols = KANBAN_COLS;
   protected dropListIds = KANBAN_COLS.map((col) => col.type);
 
-  constructor() {
-    effect(() => {
-      console.log('-----------------');
-      console.log(String(this.tasks()['to-do'].map((item) => item.position)));
-      console.log(
-        String(this.tasks()['in-progress'].map((item) => item.position)),
-      );
-      console.log(
-        String(this.tasks()['completed'].map((item) => item.position)),
-      );
-    });
-  }
-
-  protected onDrop(event: CdkDragDrop<Task[]>) {
-    const newStatus = event.container.id as TaskStatus;
-
-    if (event.previousContainer === event.container) {
-      moveItemInArray(
-        event.container.data,
-        event.previousIndex,
-        event.currentIndex,
-      );
-    } else {
-      transferArrayItem(
-        event.previousContainer.data,
-        event.container.data,
-        event.previousIndex,
-        event.currentIndex,
-      );
-      const movedTask = event.container.data[event.currentIndex];
-      movedTask.status = newStatus;
+  protected onDrop(event: CdkDragDrop<Task[]>): void {
+    if (!this.canReorder()) {
+      this.notify.warning({
+        summary: 'Sorting is on',
+        detail: 'Use manual order and clear the filters to move tasks.',
+      });
+      return; // we change nothing, so the card goes back
     }
 
-    const task = event.item.data;
-    const newIndex = event.currentIndex;
+    const task: Task = event.item.data;
+    const status = event.container.id as TaskStatus;
 
-    const colTasks = event.container.data;
-    const colLength = colTasks.length;
-
-    let newPosition;
-    let shouldNormalize = false;
-
-    if (colLength === 0) {
-      newPosition = 0;
-    } else if (newIndex === 0) {
-      newPosition = colTasks[1].position - 1;
-    } else if (colLength === newIndex + 1) {
-      newPosition = colTasks[newIndex - 1].position + 1;
-    } else {
-      newPosition =
-        (colTasks[newIndex - 1].position + colTasks[newIndex + 1].position) / 2;
-
-      if (String(newPosition).length > 15) shouldNormalize = true;
+    if (
+      event.previousContainer === event.container &&
+      event.previousIndex === event.currentIndex
+    ) {
+      return; // dropped on the same place
     }
 
-    this.taskStore.moveTask(task.id, newStatus, newPosition).then(() => {
-      if (shouldNormalize)
-        this.taskStore.normalizePositions(
-          this.boardId(),
-          this.tasks()[newStatus],
-        );
+    // The column without the moved task. currentIndex is the place in the FINAL list,
+    // so it is also the right index here. We never change the store arrays.
+    const others = event.container.data.filter((item) => item.id !== task.id);
+    const prev: Task | undefined = others[event.currentIndex - 1];
+    const next: Task | undefined = others[event.currentIndex];
+
+    void this.taskStore.moveTask(task.id, {
+      status,
+      afterTaskId: prev?.id ?? null,
+      beforeTaskId: next?.id ?? null,
     });
   }
 
@@ -137,19 +102,15 @@ export class KanbanView {
   }
 
   protected addTask(status: TaskStatus): void {
-    const lastColTask = this.tasks()[status].at(-1);
-    const position = lastColTask ? lastColTask.position + 1 : 0;
-
-    this.taskStore.addTask(this.boardId(), { status, position });
+    // The server puts the new task at the end of the column
+    void this.taskStore.addTask(this.boardId(), { title: 'New Task', status });
   }
 
   protected deleteTask(taskId: string): void {
-    this.taskStore.deleteTask(taskId);
+    void this.taskStore.deleteTask(taskId);
   }
 
-  protected openTask(task: Task): void {
-    const taskArray = this.tasks()[task.status];
-
-    this.taskStore.normalizePositions(this.boardId(), taskArray);
+  protected openTask(_task: Task): void {
+    // The task dialog comes later. (Old code called normalizePositions here.)
   }
 }

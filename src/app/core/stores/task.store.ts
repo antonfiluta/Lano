@@ -1,13 +1,17 @@
 import { computed, inject } from '@angular/core';
+import { TaskRepository } from '@core/repositories/task.repository';
 import { ErrorHandler } from '@core/services/error-handler';
 import {
+  CreateTaskPayload,
+  MoveTaskPayload,
   SortOptions,
   SortType,
   Task,
   TasksState,
   TaskStatus,
-  TaskUpdates,
 } from '@features/board-tasks/models/tasks.models';
+import { compareValues } from '@features/board-tasks/utils/task.compare';
+import { computeKanbanPosition } from '@features/board-tasks/utils/task-position';
 import {
   patchState,
   signalStore,
@@ -15,15 +19,10 @@ import {
   withMethods,
   withState,
 } from '@ngrx/signals';
-import { TaskRepository } from '@core/repositories/task.repository';
-import {
-  mapTaskArray,
-  mapTaskToCamelCase,
-} from '@features/board-tasks/utils/task.mapper';
-import { AuthStore } from './auth.store';
-import { compareValues } from '@features/board-tasks/utils/task.compare';
+import { firstValueFrom } from 'rxjs';
 
 const initialTasksState: TasksState = {
+  boardId: null,
   tasks: [],
   filters: [],
   sortBy: 'position',
@@ -38,8 +37,7 @@ export const TaskStore = signalStore(
   withComputed((store) => {
     const sortedTasks = computed(() => {
       const sortBy = store.sortBy();
-      const sortType = store.sortType();
-      const multiplier = sortType === 'asc' ? 1 : -1;
+      const multiplier = store.sortType() === 'asc' ? 1 : -1;
 
       return [...store.tasks()].sort(
         (taskA, taskB) => compareValues(taskA, taskB, sortBy) * multiplier,
@@ -58,149 +56,122 @@ export const TaskStore = signalStore(
       return grouped;
     });
 
-    return {
-      sortedTasks,
-      kanbanTasks,
-    };
+    const canReorder = computed(
+      () =>
+        store.sortBy() === 'position' &&
+        store.sortType() === 'asc' &&
+        store.filters().length === 0,
+    );
+
+    return { sortedTasks, kanbanTasks, canReorder };
   }),
   withMethods(
     (
       store,
       taskRepo = inject(TaskRepository),
-      authStore = inject(AuthStore),
       errorHandler = inject(ErrorHandler),
     ) => {
-      const userIdSignal = computed(() => authStore.user()?.id);
-
       const withLoading = async (fn: () => Promise<Partial<TasksState>>) => {
         patchState(store, { isLoading: true, error: false });
 
         try {
           const data = await fn();
-          patchState(store, {
-            ...data,
-            isLoading: false,
-          });
+          patchState(store, { ...data, isLoading: false });
         } catch (error) {
-          errorHandler.handle(error);
-
-          patchState(store, {
-            error: true,
-            isLoading: false,
-          });
+          errorHandler.handle(error, 'TaskStore');
+          patchState(store, { error: true, isLoading: false });
         }
       };
 
-      const loadTasks = (boardId: string) => {
-        withLoading(async () => {
-          const { data, error } = await taskRepo.getTasks(boardId);
-          if (error) throw error;
-
-          const tasks = mapTaskArray(data);
-          return { tasks };
-        });
+      const requireBoardId = (): string => {
+        const boardId = store.boardId();
+        if (!boardId) throw new Error('No board is loaded');
+        return boardId;
       };
 
-      const addTask = (boardId: string, details: TaskUpdates) => {
-        withLoading(async () => {
-          const userId = userIdSignal();
-          if (!userId) throw new Error('User is not found');
-
-          const { data, error } = await taskRepo.addTask(
-            boardId,
-            userId,
-            details,
-          );
-
-          if (error) throw error;
-
-          const tasks = [...store.tasks(), mapTaskToCamelCase(data)];
-          return {
-            tasks,
-          };
-        });
-      };
-
-      const deleteTask = (taskId: string) => {
-        withLoading(async () => {
-          const { error } = await taskRepo.deleteTask(taskId);
-          if (error) throw error;
-
-          const tasks = store.tasks().filter((task) => task.id !== taskId);
-          return { tasks };
-        });
-      };
-
-      const moveTask = (
-        taskId: string,
-        status: TaskStatus,
-        position: number,
-      ) => {
-        const original = store.tasks().find((t) => t.id === taskId);
-
+      const replaceTask = (task: Task): void => {
         patchState(store, (state) => ({
-          tasks: state.tasks.map((task) =>
-            task.id === taskId ? { ...task, status, position } : task,
-          ),
+          tasks: state.tasks.map((item) => (item.id === task.id ? task : item)),
         }));
-
-        return withLoading(async () => {
-          const { error } = await taskRepo.updateTask(taskId, {
-            status,
-            position,
-          });
-
-          if (error) {
-            if (original) {
-              patchState(store, (state) => ({
-                tasks: state.tasks.map((task) =>
-                  task.id === taskId ? { ...original } : task,
-                ),
-              }));
-            }
-
-            throw error;
-          }
-
-          return {};
-        });
       };
 
-      const normalizePositions = async (boardId: string, tasks: Task[]) => {
+      const fetchTasks = async (
+        boardId: string,
+      ): Promise<Partial<TasksState>> => {
+        const tasks = await firstValueFrom(taskRepo.getTasks(boardId));
+        return store.boardId() === boardId ? { tasks } : {};
+      };
+
+      const loadTasks = (boardId: string) => {
+        patchState(store, { boardId, tasks: [] });
+        return withLoading(() => fetchTasks(boardId));
+      };
+
+      const addTask = (boardId: string, payload: CreateTaskPayload) =>
         withLoading(async () => {
-          const results = await Promise.all(
-            tasks.map(async (task, index) => {
-              const { error } = await taskRepo.updateTask(task.id, {
-                position: index,
-              });
-              return error;
-            }),
-          );
-
-          const failed = results.filter((error) => error !== null);
-          if (failed.length > 0) {
-            errorHandler.handle(
-              new Error(`Failed to update ${failed.length} task positions`),
-            );
-          }
-
-          const { data, error } = await taskRepo.getTasks(boardId);
-          if (error) throw error;
-
-          return { tasks: mapTaskArray(data) };
+          const task = await firstValueFrom(taskRepo.addTask(boardId, payload));
+          return store.boardId() === boardId
+            ? { tasks: [...store.tasks(), task] }
+            : {};
         });
+
+      const deleteTask = (taskId: string) =>
+        withLoading(async () => {
+          await firstValueFrom(taskRepo.deleteTask(requireBoardId(), taskId));
+          return { tasks: store.tasks().filter((task) => task.id !== taskId) };
+        });
+
+      const moveTask = async (
+        taskId: string,
+        move: MoveTaskPayload,
+      ): Promise<void> => {
+        const boardId = store.boardId();
+        const original = store.tasks().find((task) => task.id === taskId);
+        if (!boardId || !original) return;
+
+        const positionOf = (id: string | null) =>
+          store.tasks().find((task) => task.id === id)?.kanbanPosition ?? null;
+        const optimisticPosition = computeKanbanPosition(
+          positionOf(move.afterTaskId),
+          positionOf(move.beforeTaskId),
+        );
+
+        const statusChanged = move.status !== original.status;
+        replaceTask({
+          ...original,
+          status: move.status,
+          kanbanPosition: optimisticPosition,
+          completedAt: statusChanged
+            ? move.status === 'completed'
+              ? new Date().toISOString()
+              : null
+            : original.completedAt,
+          hiddenAt: null,
+        });
+
+        try {
+          const saved = await firstValueFrom(
+            taskRepo.moveTask(boardId, taskId, move),
+          );
+          if (store.boardId() !== boardId) return;
+
+          replaceTask(saved);
+
+          if (saved.kanbanPosition !== optimisticPosition) {
+            await withLoading(() => fetchTasks(boardId));
+          }
+        } catch (error) {
+          replaceTask(original);
+          errorHandler.handle(error, 'TaskStore.moveTask');
+        }
       };
 
       const setSortOption = (sortBy: SortOptions) => {
-        patchState(store, {
-          sortBy,
-        });
+        patchState(store, { sortBy });
       };
 
       const setSortType = (sortType: SortType) => {
-        patchState(store, {
-          sortType,
-        });
+        patchState(store, { sortType });
       };
 
       return {
@@ -208,7 +179,6 @@ export const TaskStore = signalStore(
         addTask,
         moveTask,
         deleteTask,
-        normalizePositions,
         setSortOption,
         setSortType,
       };

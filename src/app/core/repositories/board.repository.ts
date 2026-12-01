@@ -1,46 +1,26 @@
+import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
-import { SupabaseService } from '@core/services/supabase.service';
-import { BoardUpdates } from '@features/boards-overview/models/board.models';
+import { environment } from '@env/environment';
+import {
+  Board,
+  BoardUpdates,
+  CreateBoardPayload,
+} from '@features/boards-overview/models/board.models';
 
 @Service()
 export class BoardRepository {
-  private supabaseService = inject(SupabaseService);
+  private readonly http = inject(HttpClient);
+  private readonly baseUrl = `${environment.apiUrl}/boards`;
 
-  private get supabase() {
-    return this.supabaseService.client;
+  public addBoard(payload: CreateBoardPayload) {
+    return this.http.post<Board>(this.baseUrl, payload);
   }
 
-  public getBoards() {
-    return this.supabase
-      .from('boards')
-      .select('*')
-      .order('created_at', { ascending: true });
-  }
-
-  public addBoard(ownerId: string) {
-    return this.supabase
-      .from('boards')
-      .insert({
-        owner_id: ownerId,
-      })
-      .select()
-      .single();
+  public updateBoard(boardId: string, updates: BoardUpdates) {
+    return this.http.patch<Board>(`${this.baseUrl}/${boardId}`, updates);
   }
 
   public deleteBoard(boardId: string) {
-    return this.supabase.from('boards').delete().eq('id', boardId);
-  }
-
-  public updateBoard(id: string, updates: BoardUpdates) {
-    return this.supabase
-      .from('boards')
-      .update({
-        ...updates,
-      })
-      .eq('id', id);
-  }
-
-  public getBoardsWithStats() {
-    return this.supabase.rpc('get_dashboard_stats');
+    return this.http.delete<void>(`${this.baseUrl}/${boardId}`);
   }
 }
