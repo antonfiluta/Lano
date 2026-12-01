@@ -1,10 +1,16 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { computed, inject } from '@angular/core';
+import { AuthRepository } from '@core/repositories/auth.repository';
+import { AuthSessionService } from '@core/services/auth-session.service';
+import { ErrorHandler } from '@core/services/error-handler';
+import { NotificationsService } from '@core/services/notifications.service';
 import {
-  AuthRequest,
-  AuthUser,
+  AuthResponse,
   LoginData,
   RegisterData,
+  User,
 } from '@features/auth/models/user.model';
+import { RedirectService } from '@features/auth/services/redirect';
 import {
   patchState,
   signalStore,
@@ -13,192 +19,125 @@ import {
   withMethods,
   withState,
 } from '@ngrx/signals';
-import { AuthRepository } from '../repositories/auth.repository';
-import { Profile } from '@features/auth/models/profile.model';
-import { ProfileRepository } from '../repositories/profile.repository';
-import { ErrorHandler } from '@core/services/error-handler';
-import { mapProfile, mapUser } from '@features/auth/utils/auth.mapper';
-import { AuthChangeEvent, Session } from '@supabase/supabase-js';
-import { NotificationsService } from '@core/services/notifications.service';
-import { RedirectService } from '@features/auth/services/redirect';
-import { SupabaseService } from '@core/services/supabase.service';
-import { Subscription } from 'rxjs';
-
-const initialAuthState: AuthState = {
-  user: null,
-  profile: null,
-  isAuthenticated: false,
-  isLoading: false,
-  initialized: false,
-};
+import { firstValueFrom, Observable } from 'rxjs';
 
 export interface AuthState {
-  user: AuthUser | null;
-  profile: Profile | null;
-  isAuthenticated: boolean;
+  user: User | null;
   isLoading: boolean;
   initialized: boolean;
 }
+
+const initialAuthState: AuthState = {
+  user: null,
+  isLoading: false,
+  initialized: false,
+};
 
 export const AuthStore = signalStore(
   { providedIn: 'root' },
   withState(initialAuthState),
   withComputed((store) => ({
-    displayName: computed(() => store.profile()?.name ?? 'User'),
-    avatarUrl: computed(() => store.profile()?.avatarUrl ?? null),
+    isAuthenticated: computed(() => store.user() !== null),
+    displayName: computed(() => store.user()?.name ?? 'User'),
   })),
   withMethods(
     (
       store,
       authRepo = inject(AuthRepository),
+      session = inject(AuthSessionService),
       errorHandler = inject(ErrorHandler),
       notify = inject(NotificationsService),
-      profileRepo = inject(ProfileRepository),
       redirectService = inject(RedirectService),
-      supabaseService = inject(SupabaseService),
     ) => {
-      let authSubscription: { unsubscribe: () => void } | null = null;
-      let visibilitySubscription: Subscription | null = null;
-      let skipSideEffects = false;
-      let skipTimer: number | null = null;
-
-      const coverRequest = async (
-        request: () => AuthRequest,
+      const authenticate = async (
+        request: () => Observable<AuthResponse>,
+        message: string,
       ): Promise<boolean> => {
         if (store.isLoading()) return false;
         patchState(store, { isLoading: true });
+
         try {
-          const { error } = await request();
-          if (error) throw error;
-          patchState(store, { isLoading: false });
+          const { user, accessToken } = await firstValueFrom(request());
+          session.setAccessToken(accessToken);
+          patchState(store, { user });
+          notify.success({ detail: message });
+          await redirectService.redirectUser(false);
           return true;
         } catch (error) {
-          errorHandler.handle(error, 'AuthStore CoverRequest');
-          patchState(store, { isLoading: false });
+          errorHandler.handle(error, 'AuthStore.authenticate');
           return false;
+        } finally {
+          patchState(store, { isLoading: false });
         }
       };
 
-      const applySession = async (
-        eventType: AuthChangeEvent,
-        session: Session | null,
-      ) => {
-        const shouldSkip = skipSideEffects;
-        skipSideEffects = false;
+      const login = (credentials: LoginData) =>
+        authenticate(
+          () => authRepo.login(credentials),
+          'You have successfully signed in.',
+        );
 
-        if (skipTimer) {
-          clearTimeout(skipTimer);
-          skipTimer = null;
+      const register = (credentials: RegisterData) =>
+        authenticate(
+          () => authRepo.register(credentials),
+          'Your account has been created.',
+        );
+
+      const logout = async (): Promise<void> => {
+        if (store.isLoading()) return;
+        patchState(store, { isLoading: true });
+
+        try {
+          await firstValueFrom(authRepo.logout());
+          notify.info({ detail: 'You have been signed out.' });
+        } catch (error) {
+          errorHandler.handle(error, 'AuthStore.logout');
+        } finally {
+          // Always clear the local state, even if the server was not reachable
+          session.setAccessToken(null);
+          patchState(store, { user: null, isLoading: false });
+          await redirectService.redirectUser(true);
         }
+      };
 
-        if (!shouldSkip) {
-          notify.showByAuthEvent(eventType);
-        }
+      // Called by the interceptor when the refresh token is not valid any more
+      const expireSession = (): void => {
+        if (!store.user()) return; // several failed requests call this: react only once
+        session.setAccessToken(null);
+        patchState(store, { user: null });
+        notify.info({
+          detail: 'Your session has expired. Please sign in again.',
+        });
+        void redirectService.redirectUser(true);
+      };
 
-        if (!session) {
-          patchState(store, {
-            user: null,
-            profile: null,
-            isAuthenticated: false,
-            isLoading: false,
-          });
-
-          if (eventType !== 'INITIAL_SESSION' && !shouldSkip) {
-            redirectService.redirectUser(true);
-          }
-        } else {
-          try {
-            const { data, error } = await profileRepo.getProfile(
-              session.user.id,
-            );
-            if (error) throw error;
-
-            const user = mapUser(session.user);
-            const profile = mapProfile(data);
-
-            patchState(store, {
-              user,
-              profile,
-              isAuthenticated: true,
-              isLoading: false,
-            });
-
-            if (eventType !== 'INITIAL_SESSION' && !shouldSkip) {
-              redirectService.redirectUser(false);
-            }
-          } catch (error) {
-            errorHandler.handle(error, 'AuthStore.onAuthStateChange');
-            await authRepo.signOut();
-          }
-        }
-
-        if (eventType === 'INITIAL_SESSION' && !skipSideEffects) {
+      // Replaces getSession() / INITIAL_SESSION: the cookie tells us if we are signed in
+      const initialize = async (): Promise<void> => {
+        try {
+          const { user } = await session.refresh();
+          patchState(store, { user });
+        } catch (error) {
+          // 401 here is normal: the user is just not signed in. No toast.
+          const notSignedIn =
+            error instanceof HttpErrorResponse && error.status === 401;
+          if (!notSignedIn) errorHandler.handle(error, 'AuthStore.initialize');
+        } finally {
           patchState(store, { initialized: true });
         }
       };
 
-      const subscribeToAuthChanges = () => {
-        if (authSubscription) {
-          authSubscription.unsubscribe();
-          authSubscription = null;
-        }
-
-        const {
-          data: { subscription },
-        } = authRepo.onAuthStateChange((event, session) => {
-          applySession(event, session).catch((err) => {
-            errorHandler.handle(err, 'AuthStore.onAuthStateChange');
-          });
-        });
-        authSubscription = subscription;
-      };
-
-      const initialize = async () => {
-        patchState(store, { isLoading: true });
-
-        try {
-          await authRepo.getSession();
-        } catch (error) {
-          errorHandler.handle(error, 'AuthStore Initialize');
-        }
-
-        subscribeToAuthChanges();
-
-        if (visibilitySubscription) {
-          visibilitySubscription.unsubscribe();
-        }
-
-        visibilitySubscription = supabaseService.visibilityChanged$.subscribe(
-          () => {
-            skipSideEffects = true;
-            if (skipTimer) {
-              clearTimeout(skipTimer);
-            }
-            skipTimer = setTimeout(() => {
-              skipSideEffects = false;
-              skipTimer = null;
-            }, 1000);
-          },
-        );
-      };
-
       return {
-        login: (credentials: LoginData) => {
-          return coverRequest(() => authRepo.signIn(credentials));
-        },
-        register: (credentials: RegisterData) => {
-          return coverRequest(() => authRepo.signUp(credentials));
-        },
-        logout: () => {
-          return coverRequest(() => authRepo.signOut());
-        },
+        login,
+        register,
+        logout,
+        expireSession,
         _initialize: initialize,
       };
     },
   ),
   withHooks({
     onInit(store) {
-      store._initialize();
+      void store._initialize();
     },
   }),
 );

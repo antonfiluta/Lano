@@ -1,29 +1,9 @@
 import { inject, Injectable } from '@angular/core';
 import { MessageService, ToastMessageOptions } from 'primeng/api';
-import { AuthChangeEvent } from '@supabase/supabase-js';
 
 @Injectable({ providedIn: 'root' })
 export class NotificationsService {
   private messageService = inject(MessageService);
-
-  public showByAuthEvent(eventType: AuthChangeEvent): void {
-    switch (eventType) {
-      case 'SIGNED_IN':
-        this.success({ detail: 'You have successfully signed in.' });
-        break;
-      case 'SIGNED_OUT':
-        this.info({ detail: 'You have been signed out.' });
-        break;
-      case 'PASSWORD_RECOVERY':
-        this.info({
-          detail: 'Password recovery email sent. Check your inbox.',
-        });
-        break;
-      case 'USER_UPDATED':
-        this.success({ detail: 'Your profile has been updated.' });
-        break;
-    }
-  }
 
   public success({ summary, detail, sticky }: ToastMessageOptions) {
     this.messageService.add({

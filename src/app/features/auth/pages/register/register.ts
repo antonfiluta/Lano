@@ -53,8 +53,8 @@ export class Register {
       });
 
       required(schemaPath.password, { message: 'Password is required' });
-      minLength(schemaPath.password, 6, {
-        message: 'Password must be at least 6 characters',
+      minLength(schemaPath.password, 8, {
+        message: 'Password must be at least 8 characters',
       });
     },
   );

@@ -1,6 +1,17 @@
-export interface AuthUser {
+export type UserRole = 'user' | 'admin';
+
+export interface User {
   id: string;
-  email?: string;
+  email: string;
+  name: string;
+  occupation: string | null;
+  role: UserRole;
+  createdAt: string;
+}
+
+export interface AuthResponse {
+  user: User;
+  accessToken: string;
 }
 
 export interface LoginData {
@@ -11,5 +22,3 @@ export interface LoginData {
 export type RegisterData = LoginData & {
   name: string;
 };
-
-export type AuthRequest = Promise<{ error: Error | null }>;

@@ -1,46 +1,37 @@
-import { inject, Service } from '@angular/core';
-import { LoginData, RegisterData } from '@features/auth/models/user.model';
-import { SupabaseService } from '@core/services/supabase.service';
-import { AuthChangeEvent, Session } from '@supabase/supabase-js';
+import { HttpClient } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import {
+  AuthResponse,
+  LoginData,
+  RegisterData,
+  User,
+} from '@features/auth/models/user.model';
+import { environment } from '@env/environment';
 
-@Service()
+@Injectable({
+  providedIn: 'root',
+})
 export class AuthRepository {
-  private supabaseService = inject(SupabaseService);
+  private readonly http = inject(HttpClient);
+  private readonly baseUrl = `${environment.apiUrl}/auth`;
 
-  private get supabase() {
-    return this.supabaseService.client;
+  public register(data: RegisterData) {
+    return this.http.post<AuthResponse>(`${this.baseUrl}/register`, data);
   }
 
-  public signUp({ email, name, password }: RegisterData) {
-    return this.supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        data: {
-          name,
-        },
-      },
-    });
+  public login(data: LoginData) {
+    return this.http.post<AuthResponse>(`${this.baseUrl}/login`, data);
   }
 
-  public signIn({ email, password }: LoginData) {
-    return this.supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
+  public refresh() {
+    return this.http.post<AuthResponse>(`${this.baseUrl}/refresh`, {});
   }
 
-  public signOut() {
-    return this.supabase.auth.signOut();
+  public logout() {
+    return this.http.post<void>(`${this.baseUrl}/logout`, {});
   }
 
-  public getSession() {
-    return this.supabase.auth.getSession();
-  }
-
-  public onAuthStateChange(
-    callback: (event: AuthChangeEvent, session: Session | null) => void,
-  ) {
-    return this.supabase.auth.onAuthStateChange(callback);
+  public me() {
+    return this.http.get<User>(`${this.baseUrl}/me`);
   }
 }

@@ -1,11 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
-import {
-  form,
-  FormField,
-  required,
-  email,
-  minLength,
-} from '@angular/forms/signals';
+import { form, FormField, required, email } from '@angular/forms/signals';
 import { AuthStore } from '@core/stores/auth.store';
 import { LoginData } from '@features/auth/models/user.model';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
@@ -35,9 +29,6 @@ export class Login {
     });
 
     required(schemaPath.password, { message: 'Password is required' });
-    minLength(schemaPath.password, 6, {
-      message: 'Password must be at least 6 characters',
-    });
   });
 
   public showPassword = signal(false);
