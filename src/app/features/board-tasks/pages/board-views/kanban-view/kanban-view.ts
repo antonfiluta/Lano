@@ -10,13 +10,12 @@ import {
   TaskStatus,
 } from '@features/board-tasks/models/tasks.models';
 import { TaskDetails } from '@features/board-tasks/ui/task-details/task-details';
-import { TaskToolbar } from '@features/board-tasks/ui/task-toolbar/task-toolbar';
 import { KANBAN_COLS } from '@features/board-tasks/utils/board-layout.constants';
 import { getInitials } from '@shared/utils/text.utils';
 
 @Component({
   selector: 'app-kanban-view',
-  imports: [DatePipe, DragDropModule, TaskToolbar, TaskDetails],
+  imports: [DatePipe, DragDropModule, TaskDetails],
   templateUrl: './kanban-view.html',
   styleUrl: './kanban-view.css',
 })

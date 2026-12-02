@@ -1,17 +1,17 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { TaskToolbar } from './task-toolbar';
+import { TaskSearch } from './task-search';
 
-describe('TaskToolbar', () => {
-  let component: TaskToolbar;
-  let fixture: ComponentFixture<TaskToolbar>;
+describe('TaskSearch', () => {
+  let component: TaskSearch;
+  let fixture: ComponentFixture<TaskSearch>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [TaskToolbar],
+      imports: [TaskSearch],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(TaskToolbar);
+    fixture = TestBed.createComponent(TaskSearch);
     component = fixture.componentInstance;
     await fixture.whenStable();
   });

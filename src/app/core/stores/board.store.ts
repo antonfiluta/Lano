@@ -36,9 +36,13 @@ export const BoardStore = signalStore(
       const query = store.boardSearchQuery().toLowerCase().trim();
       const boards = store.boards();
 
-      return query
+      const filtered = query
         ? boards.filter((board) => board.title.toLowerCase().includes(query))
         : boards;
+
+      return [...filtered].sort(
+        (a, b) => Number(b.isFavorite) - Number(a.isFavorite),
+      );
     }),
   })),
   withMethods(
@@ -69,7 +73,7 @@ export const BoardStore = signalStore(
         const { stats, boards } = await firstValueFrom(
           dashboardRepo.getStats(toLocalDateString()),
         );
-        patchState(store, { stats, boards: boards.reverse() });
+        patchState(store, { stats, boards: boards });
       };
 
       const load = () =>
@@ -110,10 +114,6 @@ export const BoardStore = signalStore(
             boardRepo.updateBoard(boardId, updates),
           );
 
-          notify.success({
-            summary: 'Updated',
-            detail: 'Board updated successfully',
-          });
           patchState(store, {
             boards: store.boards().map((board) =>
               board.id === boardId
@@ -132,7 +132,39 @@ export const BoardStore = signalStore(
         patchState(store, { boardSearchQuery });
       };
 
-      return { load, addBoard, deleteBoard, updateBoard, searchBoard };
+      const setFavorite = async (
+        boardId: string,
+        isFavorite: boolean,
+      ): Promise<void> => {
+        const previous = store
+          .boards()
+          .find((board) => board.id === boardId)?.isFavorite;
+        if (previous === undefined) return;
+
+        const apply = (value: boolean) =>
+          patchState(store, (state) => ({
+            boards: state.boards.map((board) =>
+              board.id === boardId ? { ...board, isFavorite: value } : board,
+            ),
+          }));
+
+        apply(isFavorite);
+        try {
+          await firstValueFrom(boardRepo.setFavorite(boardId, isFavorite));
+        } catch (error) {
+          apply(previous);
+          errorHandler.handle(error, 'BoardStore.setFavorite');
+        }
+      };
+
+      return {
+        load,
+        addBoard,
+        deleteBoard,
+        updateBoard,
+        searchBoard,
+        setFavorite,
+      };
     },
   ),
 );

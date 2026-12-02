@@ -1,9 +1,4 @@
-import {
-  DueFilter,
-  SortOptions,
-  Task,
-  TaskFilters,
-} from '../models/tasks.models';
+import { DueFilter, Task, TaskFilters } from '../models/tasks.models';
 
 export const UNASSIGNED = 'unassigned';
 
@@ -21,15 +16,6 @@ export const DUE_OPTIONS: { value: DueFilter; label: string }[] = [
   { value: 'today', label: 'Due today' },
   { value: 'week', label: 'Next 7 days' },
   { value: 'none', label: 'No due date' },
-];
-
-export const SORT_OPTIONS: { value: SortOptions; label: string }[] = [
-  { value: 'position', label: 'Manual order' },
-  { value: 'title', label: 'Title' },
-  { value: 'priority', label: 'Priority' },
-  { value: 'dueDate', label: 'Due date' },
-  { value: 'status', label: 'Status' },
-  { value: 'createdAt', label: 'Created' },
 ];
 
 export function hasActiveFilters(filters: TaskFilters): boolean {

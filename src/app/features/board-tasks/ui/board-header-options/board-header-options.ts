@@ -1,15 +1,19 @@
-import { Component, inject, input, signal } from '@angular/core';
-import { BoardStore } from '@core/stores/board.store';
+import { Component, computed, inject, input } from '@angular/core';
 import { NotificationsService } from '@core/services/notifications.service';
-import { BoardViewModel } from '@features/boards-overview/models/board.models';
-import { ButtonModule } from 'primeng/button';
-import { PopoverModule } from 'primeng/popover';
-import { PrimeButton } from '@shared/ui/prime-button/prime-button';
+import { BoardStore } from '@core/stores/board.store';
 import { SafeAction } from '@features/board-tasks/models/tasks.models';
+import { can } from '@features/board-tasks/utils/board-permissions';
+import { BoardViewModel } from '@features/boards-overview/models/board.models';
+import { PrimeButton } from '@shared/ui/prime-button/prime-button';
+import { ConfirmationService } from 'primeng/api';
+import { ButtonModule } from 'primeng/button';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { PopoverModule } from 'primeng/popover';
 
 @Component({
   selector: 'app-board-header-options',
-  imports: [PopoverModule, ButtonModule, PrimeButton],
+  imports: [PopoverModule, ButtonModule, ConfirmDialogModule, PrimeButton],
+  providers: [ConfirmationService],
   templateUrl: './board-header-options.html',
   styleUrl: './board-header-options.css',
 })
@@ -18,30 +22,41 @@ export class BoardHeaderOptions {
 
   private readonly boardStore = inject(BoardStore);
   private readonly notify = inject(NotificationsService);
+  private readonly confirmation = inject(ConfirmationService);
 
-  protected isFavorite = signal(false); //TODO add to Datebase
+  protected readonly isFavorite = computed(() => this.board().isFavorite);
+  protected readonly canDelete = computed(() =>
+    can(this.board().role, 'board:delete'),
+  );
 
-  protected renameBoard(): void {
-    // TODO: implement rename logic
-  }
-
-  protected duplicateBoard(): void {
-    // TODO: implement duplicate logic
-  }
-
-  protected deleteBoard(): void {
-    this.boardStore.deleteBoard(this.board().id);
-  }
+  protected readonly safeActions: SafeAction[] = [
+    {
+      action: () => this.copyLink(),
+      icon: 'link',
+      title: 'Copy link',
+    },
+  ];
 
   protected toggleFavorite(): void {
-    this.isFavorite.update((value) => !value);
+    void this.boardStore.setFavorite(this.board().id, !this.board().isFavorite);
   }
 
-  protected copyLink(): void {
-    const url = window.location.href;
+  protected confirmDelete(): void {
+    this.confirmation.confirm({
+      header: 'Move to trash',
+      message: `Move "${this.board().title}" to trash? All members will lose access. There is no restore button in the app yet.`,
+      icon: 'pi pi-exclamation-triangle',
+      rejectButtonProps: { label: 'Cancel', severity: 'secondary' },
+      acceptButtonProps: { label: 'Move to trash', severity: 'danger' },
+      accept: () => {
+        void this.boardStore.deleteBoard(this.board().id);
+      },
+    });
+  }
 
+  private copyLink(): void {
     navigator.clipboard
-      .writeText(url)
+      .writeText(window.location.href)
       .then(() => {
         this.notify.info({ detail: 'Link copied successfully' });
       })
@@ -49,25 +64,4 @@ export class BoardHeaderOptions {
         this.notify.error({ detail: 'Could not copy link' });
       });
   }
-
-  protected readonly safeActions: SafeAction[] = [
-    {
-      action: () => this.renameBoard(),
-      icon: 'pencil',
-      title: 'Rename',
-      kbd: '⌘R',
-    },
-    {
-      action: () => this.duplicateBoard(),
-      icon: 'clone',
-      title: 'Duplicate',
-      kbd: '⌘D',
-    },
-    {
-      action: () => this.copyLink(),
-      icon: 'link',
-      title: 'Copy link',
-      kbd: '⌘⇧C',
-    },
-  ];
 }

@@ -9,25 +9,24 @@ import {
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import {
   FormBuilder,
-  FormGroup,
   FormsModule,
   ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
-import { debounceTime, distinctUntilChanged, filter, map, tap } from 'rxjs';
+import { debounceTime, distinctUntilChanged, filter, map } from 'rxjs';
 
 import { BoardStore } from '@core/stores/board.store';
 import {
   DEFAULT_ICON,
   ICON_OPTIONS,
 } from '@features/board-tasks/utils/board-layout.constants';
+import { can } from '@features/board-tasks/utils/board-permissions';
 import {
-  Board,
   BoardUpdates,
   BoardViewModel,
 } from '@features/boards-overview/models/board.models';
-import { PopoverModule } from 'primeng/popover';
 import { PrimeButton } from '@shared/ui/prime-button/prime-button';
+import { PopoverModule } from 'primeng/popover';
 
 @Component({
   selector: 'app-board-header-details',
@@ -42,84 +41,108 @@ export class BoardHeaderDetails {
   private readonly destroyRef = inject(DestroyRef);
   private readonly fb = inject(FormBuilder);
 
-  protected editForm: FormGroup;
-  protected iconFilter = signal<string>(''); //TODO make reactive with debounce
+  // Members can read the header, but only a moderator or the owner can change it
+  protected readonly canEdit = computed(() =>
+    can(this.board().role, 'board:update'),
+  );
 
-  protected iconOptions = computed(() => {
-    const filter = this.iconFilter();
-    return ICON_OPTIONS.filter((icon) => icon.includes(filter));
+  protected readonly editForm = this.fb.nonNullable.group({
+    title: ['', [Validators.required, Validators.maxLength(255)]],
+    description: ['', Validators.maxLength(10000)],
+  });
+
+  protected readonly iconFilter = signal('');
+  protected readonly iconOptions = computed(() => {
+    const query = this.iconFilter().trim().toLowerCase();
+    return ICON_OPTIONS.filter((icon) => icon.includes(query));
   });
 
   constructor() {
-    this.editForm = this.createForm();
-    this.setupActiveBoardSubscription();
-    this.setupFormChangeSubscription();
+    this.syncFormWithBoard();
+    this.setupAutosave();
+    // Do not lose a change that is still waiting for the debounce
+    this.destroyRef.onDestroy(() => this.saveNow());
   }
 
   protected pickRandomIcon(): void {
-    const randomIndex = Math.floor(Math.random() * ICON_OPTIONS.length);
-    this.updateBoard({ icon: ICON_OPTIONS[randomIndex] });
+    const others = ICON_OPTIONS.filter((icon) => icon !== this.board().icon);
+    this.updateIcon(others[Math.floor(Math.random() * others.length)]);
   }
 
   protected resetToDefaultIcon(): void {
-    this.updateBoard({ icon: DEFAULT_ICON });
+    this.updateIcon(DEFAULT_ICON);
   }
 
-  protected pickIcon(icon: string) {
-    if (this.board().icon !== icon && !this.boardStore.isLoading())
-      this.updateBoard({ icon });
+  protected pickIcon(icon: string): void {
+    this.updateIcon(icon);
   }
 
-  protected updateBoard(updates: BoardUpdates): void {
-    this.boardStore.updateBoard(this.board().id, updates);
+  // A cleared title is not saved. When the user leaves the field, the old title comes back.
+  protected restoreEmptyTitle(): void {
+    const title = this.editForm.controls.title;
+    if (title.value.trim() === '') {
+      title.setValue(this.board().title, { emitEvent: false });
+    }
   }
 
-  private createForm(): FormGroup {
-    return this.fb.group({
-      title: ['', Validators.required],
-      icon: [''],
-      description: [''],
-    });
+  private updateIcon(icon: string): void {
+    if (
+      !this.canEdit() ||
+      icon === this.board().icon ||
+      this.boardStore.isLoading()
+    )
+      return;
+    void this.boardStore.updateBoard(this.board().id, { icon });
   }
 
-  private setupActiveBoardSubscription(): void {
+  // Only the fields that really changed. `null` = nothing to save.
+  private diff(): BoardUpdates | null {
+    const { title, description } = this.editForm.getRawValue();
+    const board = this.board();
+    const updates: BoardUpdates = {};
+
+    if (title.trim() !== board.title) updates.title = title.trim();
+    if (description.trim() !== board.description)
+      updates.description = description.trim();
+
+    return Object.keys(updates).length > 0 ? updates : null;
+  }
+
+  private saveNow(): void {
+    if (!this.canEdit() || !this.editForm.valid || !this.editForm.dirty) return;
+
+    const updates = this.diff();
+    if (updates) void this.boardStore.updateBoard(this.board().id, updates);
+  }
+
+  private syncFormWithBoard(): void {
     toObservable(this.board)
       .pipe(
-        filter(
-          (board): board is NonNullable<typeof board> => board !== undefined,
-        ),
-        distinctUntilChanged((a, b) => a?.id === b?.id),
+        distinctUntilChanged((a, b) => a.id === b.id),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((board) => {
-        this.editForm.patchValue({
+        // reset() also makes the form pristine, so loading never triggers a save
+        this.editForm.reset({
           title: board.title,
-          icon: board.icon,
           description: board.description,
         });
-        this.editForm.markAsPristine();
       });
   }
 
-  private setupFormChangeSubscription(): void {
+  private setupAutosave(): void {
     this.editForm.valueChanges
       .pipe(
-        debounceTime(1000),
-        map((updates: Pick<Board, 'title' | 'description'>) => ({
-          title: updates.title.trim(),
-          description: updates.description.trim(),
-        })),
-        distinctUntilChanged((prev, curr) => this.areObjectsEqual(prev, curr)),
-        tap((a) => console.log(a)),
-        filter(() => this.editForm.dirty),
+        debounceTime(800),
+        filter(
+          () => this.canEdit() && this.editForm.valid && this.editForm.dirty,
+        ),
+        map(() => this.diff()),
+        filter((updates): updates is BoardUpdates => updates !== null),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe((updates: BoardUpdates) => {
-        this.updateBoard(updates);
+      .subscribe((updates) => {
+        void this.boardStore.updateBoard(this.board().id, updates);
       });
-  }
-
-  private areObjectsEqual(obj1: unknown, obj2: unknown): boolean {
-    return JSON.stringify(obj1) === JSON.stringify(obj2);
   }
 }

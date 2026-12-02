@@ -1,8 +1,8 @@
 <!-- TODO: Add Loading Skeleton -->
 @if (board(); as board) {
-  <app-board-header [board]="board"></app-board-header>
+  <app-board-header [board]="board" class="animate-card"></app-board-header>
 
-  <div class="mt-5 flex-1">
+  <div class="animate-card mt-5 flex-1">
     <router-outlet></router-outlet>
   </div>
 } @else {

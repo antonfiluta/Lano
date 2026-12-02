@@ -79,7 +79,6 @@ export interface SafeAction {
   action: () => void;
   icon: string;
   title: string;
-  kbd: string;
 }
 
 export interface KanbanCol {

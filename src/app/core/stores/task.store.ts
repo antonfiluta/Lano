@@ -102,6 +102,23 @@ export const TaskStore = signalStore(
         null,
     );
 
+    const isSearching = computed(() => store.filters().search.trim() !== '');
+
+    // number of active filters in the filter popover (search has its own badge)
+    const activeFilterCount = computed(() => {
+      const filters = store.filters();
+      return (
+        (filters.statuses.length > 0 ? 1 : 0) +
+        (filters.priorities.length > 0 ? 1 : 0) +
+        (filters.assignee !== null ? 1 : 0) +
+        (filters.due !== 'any' ? 1 : 0)
+      );
+    });
+
+    const isSorted = computed(
+      () => store.sortBy() !== 'position' || store.sortType() !== 'asc',
+    );
+
     return {
       isFiltered,
       listTasks,
@@ -110,6 +127,9 @@ export const TaskStore = signalStore(
       selectedTask,
       filteredCount: computed(() => visibleTasks().length),
       totalCount: computed(() => store.tasks().length),
+      isSearching,
+      activeFilterCount,
+      isSorted,
     };
   }),
   withMethods(
@@ -155,13 +175,25 @@ export const TaskStore = signalStore(
         return withLoading(() => fetchTasks(boardId));
       };
 
-      const addTask = (boardId: string, payload: CreateTaskPayload) =>
-        withLoading(async () => {
+      const addTask = async (
+        boardId: string,
+        payload: CreateTaskPayload,
+      ): Promise<Task | null> => {
+        patchState(store, { isLoading: true, error: false });
+        try {
           const task = await firstValueFrom(taskRepo.addTask(boardId, payload));
-          return store.boardId() === boardId
-            ? { tasks: [...store.tasks(), task] }
-            : {};
-        });
+          if (store.boardId() === boardId) {
+            patchState(store, (state) => ({ tasks: [...state.tasks, task] }));
+          }
+          return task;
+        } catch (error) {
+          errorHandler.handle(error, 'TaskStore.addTask');
+          patchState(store, { error: true });
+          return null;
+        } finally {
+          patchState(store, { isLoading: false });
+        }
+      };
 
       const updateTask = async (
         taskId: string,
@@ -283,6 +315,16 @@ export const TaskStore = signalStore(
         }));
       };
 
+      const clearFilters = () => {
+        patchState(store, (state) => ({
+          filters: { ...EMPTY_FILTERS, search: state.filters.search },
+        }));
+      };
+
+      const resetSort = () => {
+        patchState(store, { sortBy: 'position', sortType: 'asc' });
+      };
+
       const resetFilters = () => {
         patchState(store, { filters: EMPTY_FILTERS });
       };
@@ -316,6 +358,8 @@ export const TaskStore = signalStore(
         selectTask,
         setFilters,
         resetFilters,
+        resetSort,
+        clearFilters,
         setSortOption,
         setSortType,
         toggleSort,

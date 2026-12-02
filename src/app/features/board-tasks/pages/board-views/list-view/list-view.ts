@@ -10,7 +10,6 @@ import {
   TaskStatus,
 } from '@features/board-tasks/models/tasks.models';
 import { TaskDetails } from '@features/board-tasks/ui/task-details/task-details';
-import { TaskToolbar } from '@features/board-tasks/ui/task-toolbar/task-toolbar';
 import {
   PRIORITY_TEXT,
   STATUS_DOT,
@@ -20,7 +19,7 @@ import { getInitials } from '@shared/utils/text.utils';
 
 @Component({
   selector: 'app-list-view',
-  imports: [DatePipe, DragDropModule, TaskToolbar, TaskDetails],
+  imports: [DatePipe, DragDropModule, TaskDetails],
   templateUrl: './list-view.html',
   styleUrl: './list-view.css',
 })

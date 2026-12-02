@@ -10,7 +10,6 @@ import { MembersStore } from '@core/stores/members.store';
 import { TaskStore } from '@core/stores/task.store';
 import { Task } from '@features/board-tasks/models/tasks.models';
 import { TaskDetails } from '@features/board-tasks/ui/task-details/task-details';
-import { TaskToolbar } from '@features/board-tasks/ui/task-toolbar/task-toolbar';
 import { PRIORITY_STRIPE } from '@features/board-tasks/utils/task-styles';
 import { toLocalDateString } from '@shared/utils/date.utils';
 import { getInitials } from '@shared/utils/text.utils';
@@ -28,7 +27,7 @@ const startOfMonth = (date: Date): Date =>
 
 @Component({
   selector: 'app-calendar-view',
-  imports: [TaskToolbar, TaskDetails],
+  imports: [TaskDetails],
   templateUrl: './calendar-view.html',
   styleUrl: './calendar-view.css',
 })

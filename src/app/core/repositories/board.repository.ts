@@ -23,4 +23,13 @@ export class BoardRepository {
   public deleteBoard(boardId: string) {
     return this.http.delete<void>(`${this.baseUrl}/${boardId}`);
   }
+
+  public setFavorite(boardId: string, isFavorite: boolean) {
+    return this.http.patch<{ isFavorite: boolean }>(
+      `${this.baseUrl}/${boardId}/favorite`,
+      {
+        isFavorite,
+      },
+    );
+  }
 }
