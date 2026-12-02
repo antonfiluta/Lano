@@ -1,13 +1,6 @@
 import { CdkDragDrop, DragDropModule } from '@angular/cdk/drag-drop';
 import { DatePipe } from '@angular/common';
-import {
-  Component,
-  computed,
-  inject,
-  input,
-  signal,
-  OnInit,
-} from '@angular/core';
+import { Component, inject, input, OnInit } from '@angular/core';
 import { NotificationsService } from '@core/services/notifications.service';
 import { MembersStore } from '@core/stores/members.store';
 import { TaskStore } from '@core/stores/task.store';
@@ -16,13 +9,14 @@ import {
   TaskPriority,
   TaskStatus,
 } from '@features/board-tasks/models/tasks.models';
-import { TaskDialog } from '@features/board-tasks/ui/task-dialog/task-dialog';
+import { TaskDetails } from '@features/board-tasks/ui/task-details/task-details';
+import { TaskToolbar } from '@features/board-tasks/ui/task-toolbar/task-toolbar';
 import { KANBAN_COLS } from '@features/board-tasks/utils/board-layout.constants';
 import { getInitials } from '@shared/utils/text.utils';
 
 @Component({
   selector: 'app-kanban-view',
-  imports: [DatePipe, DragDropModule, TaskDialog],
+  imports: [DatePipe, DragDropModule, TaskToolbar, TaskDetails],
   templateUrl: './kanban-view.html',
   styleUrl: './kanban-view.css',
 })
@@ -33,14 +27,6 @@ export class KanbanView implements OnInit {
   private notify = inject(NotificationsService);
   private membersStore = inject(MembersStore);
 
-  private readonly selectedId = signal<string | null>(null);
-  // Read from the store: after "Save" the dialog gets the new data automatically
-  protected readonly selectedTask = computed(
-    () =>
-      this.taskStore.tasks().find((task) => task.id === this.selectedId()) ??
-      null,
-  );
-
   ngOnInit(): void {
     void this.membersStore.load(this.boardId()); // names for the avatars and the assignee list
   }
@@ -50,10 +36,6 @@ export class KanbanView implements OnInit {
       ? this.membersStore.byUserId().get(userId)
       : undefined;
     return member ? getInitials(member.name) : '?';
-  }
-
-  protected closeTask(): void {
-    this.selectedId.set(null);
   }
 
   protected tasks = this.taskStore.kanbanTasks;
@@ -145,6 +127,6 @@ export class KanbanView implements OnInit {
   }
 
   protected openTask(task: Task): void {
-    this.selectedId.set(task.id);
+    this.taskStore.selectTask(task.id);
   }
 }

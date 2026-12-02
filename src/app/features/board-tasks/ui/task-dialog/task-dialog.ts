@@ -13,11 +13,11 @@ import { MembersStore } from '@core/stores/members.store';
 import { TaskStore } from '@core/stores/task.store';
 import { Task, TaskPriority } from '@features/board-tasks/models/tasks.models';
 import { TaskComments } from '@features/board-tasks/ui/task-comments/task-comments';
-import { DialogModule } from 'primeng/dialog';
+import { DrawerModule } from 'primeng/drawer';
 
 @Component({
   selector: 'app-task-dialog',
-  imports: [DialogModule, TaskComments],
+  imports: [TaskComments, DrawerModule],
   templateUrl: './task-dialog.html',
   styleUrl: './task-dialog.css',
 })

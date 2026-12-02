@@ -1,0 +1,169 @@
+<div class="flex h-full flex-col gap-4">
+  <app-task-toolbar />
+
+  <div class="min-h-0 flex-1 overflow-auto">
+    <div class="flex min-w-176 flex-col gap-1.5">
+      <div
+        [class]="rowGrid"
+        class="text-surface-500 dark:text-surface-400 text-xs font-medium tracking-wide uppercase"
+      >
+        <span></span>
+
+        <button
+          type="button"
+          class="flex items-center gap-1 text-left uppercase"
+          [attr.aria-sort]="ariaSort('title')"
+          (click)="toggleSort('title')"
+        >
+          Title <i [class]="'pi text-[10px] ' + sortIcon('title')"></i>
+        </button>
+        <button
+          type="button"
+          class="flex items-center gap-1 text-left uppercase"
+          [attr.aria-sort]="ariaSort('status')"
+          (click)="toggleSort('status')"
+        >
+          Status <i [class]="'pi text-[10px] ' + sortIcon('status')"></i>
+        </button>
+        <button
+          type="button"
+          class="flex items-center gap-1 text-left uppercase"
+          [attr.aria-sort]="ariaSort('priority')"
+          (click)="toggleSort('priority')"
+        >
+          Priority <i [class]="'pi text-[10px] ' + sortIcon('priority')"></i>
+        </button>
+        <span></span>
+        <button
+          type="button"
+          class="flex items-center gap-1 text-left uppercase"
+          [attr.aria-sort]="ariaSort('dueDate')"
+          (click)="toggleSort('dueDate')"
+        >
+          Due <i [class]="'pi text-[10px] ' + sortIcon('dueDate')"></i>
+        </button>
+        <span></span>
+      </div>
+
+      <div
+        class="flex flex-col gap-1.5"
+        cdkDropList
+        cdkDropListLockAxis="y"
+        [cdkDropListData]="tasks()"
+        (cdkDropListDropped)="onDrop($event)"
+      >
+        @for (task of tasks(); track task.id) {
+          <div
+            cdkDrag
+            [cdkDragData]="task"
+            [class]="rowGrid"
+            class="group border-surface-200/50 dark:border-surface-800/50 dark:bg-surface-900/60 dark:hover:bg-surface-900/80 rounded-xl border bg-white/70 py-2 transition-colors hover:bg-white"
+          >
+            <span
+              cdkDragHandle
+              class="text-surface-300 dark:text-surface-600 hover:text-surface-500 cursor-grab"
+              aria-hidden="true"
+            >
+              <i class="pi pi-bars text-xs"></i>
+            </span>
+
+            <button
+              type="button"
+              class="min-w-0 text-left"
+              (click)="openTask(task)"
+            >
+              <span
+                class="text-surface-800 dark:text-surface-100 block truncate text-sm font-semibold"
+                [class.line-through]="task.status === 'completed'"
+                [class.opacity-60]="task.status === 'completed'"
+              >
+                {{ task.title || 'New Task' }}
+              </span>
+              @if (task.description) {
+                <span
+                  class="text-surface-500 dark:text-surface-400 block truncate text-xs"
+                >
+                  {{ task.description }}
+                </span>
+              }
+            </button>
+
+            <div class="flex items-center gap-1.5">
+              <span
+                class="size-2 shrink-0 rounded-full"
+                [class]="statusDot[task.status]"
+              ></span>
+              <select
+                #statusSelect
+                [attr.aria-label]="'Status of ' + task.title"
+                class="dark:bg-surface-800 min-w-0 rounded-md border-0 bg-transparent py-0.5 text-xs capitalize"
+                (change)="changeStatus(task, statusSelect.value)"
+              >
+                @for (status of statuses; track status) {
+                  <option [value]="status" [selected]="task.status === status">
+                    {{ formatStatus(status) }}
+                  </option>
+                }
+              </select>
+            </div>
+
+            <span
+              class="text-[10px] font-medium uppercase"
+              [class]="priorityText[task.priority]"
+            >
+              {{ task.priority }}
+            </span>
+
+            @if (task.assigneeId) {
+              <div
+                class="bg-primary-50 text-primary-600 dark:bg-primary-900/20 dark:text-primary-400 flex size-6 items-center justify-center rounded-full text-[10px] font-bold"
+              >
+                {{ initialsOf(task.assigneeId) }}
+              </div>
+            } @else {
+              <span></span>
+            }
+
+            @if (task.dueDate) {
+              <span
+                class="text-surface-500 dark:text-surface-400 text-xs"
+                [class.text-red-500!]="isOverdue(task)"
+              >
+                {{ task.dueDate | date: 'MMM d' }}
+              </span>
+            } @else {
+              <span></span>
+            }
+
+            <button
+              type="button"
+              class="text-surface-400 flex size-7 items-center justify-center rounded-lg opacity-0 transition-opacity group-hover:opacity-100 hover:bg-red-50 hover:text-red-500 focus:opacity-100 dark:hover:bg-red-900/20"
+              (click)="deleteTask(task.id)"
+            >
+              <i class="pi pi-trash text-xs"></i>
+              <span class="sr-only">Delete {{ task.title }}</span>
+            </button>
+          </div>
+        } @empty {
+          <div
+            class="border-surface-200/60 dark:border-surface-700/30 text-surface-400 flex flex-col items-center gap-1 rounded-xl border border-dashed py-10 text-sm"
+          >
+            <i class="pi pi-inbox text-lg"></i>
+            No tasks to show
+          </div>
+        }
+      </div>
+
+      <button
+        type="button"
+        class="text-surface-500 hover:text-surface-700 hover:bg-surface-100/90 dark:text-surface-400 dark:hover:bg-surface-800/40 border-surface-300/50 dark:border-surface-700/40 mt-1 flex w-full items-center justify-center gap-2 rounded-lg border border-dashed py-2 text-xs font-medium transition-colors"
+        (click)="addTask()"
+      >
+        <i class="pi pi-plus text-[10px]!"></i>
+        Add task
+      </button>
+    </div>
+  </div>
+</div>
+
+<app-task-details [boardId]="boardId()" />

@@ -16,24 +16,46 @@ const STATUS_RANK: Record<TaskStatus, number> = {
   completed: 2,
 };
 
-function compareNullable(a: string | null, b: string | null): number {
-  if (a === b) return 0;
-  if (a === null) return 1;
-  if (b === null) return -1;
-  return a.localeCompare(b);
-}
+// kanban uses kanbanPosition, list uses listPosition
+export type ManualPositionKey = 'kanbanPosition' | 'listPosition';
 
-export function compareValues(a: Task, b: Task, sortBy: SortOptions): number {
+// direction: 1 = ascending, -1 = descending. The id is the last tie-breaker,
+// so the order never "jumps" between two renders.
+export function compareTasks(
+  a: Task,
+  b: Task,
+  sortBy: SortOptions,
+  manualKey: ManualPositionKey,
+  direction: 1 | -1,
+): number {
+  if (sortBy === 'dueDate') {
+    // tasks without a date are ALWAYS last, in both directions
+    if (a.dueDate !== b.dueDate) {
+      if (a.dueDate === null) return 1;
+      if (b.dueDate === null) return -1;
+      return a.dueDate.localeCompare(b.dueDate) * direction;
+    }
+    return a.id.localeCompare(b.id);
+  }
+
+  let result: number;
   switch (sortBy) {
     case 'title':
-      return a.title.localeCompare(b.title);
+      result = a.title.localeCompare(b.title);
+      break;
     case 'status':
-      return STATUS_RANK[a.status] - STATUS_RANK[b.status];
+      result = STATUS_RANK[a.status] - STATUS_RANK[b.status];
+      break;
     case 'priority':
-      return PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority];
-    case 'dueDate':
-      return compareNullable(a.dueDate, b.dueDate);
+      result = PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority];
+      break;
+    case 'createdAt':
+      result = a.createdAt.localeCompare(b.createdAt);
+      break;
     case 'position':
-      return a.kanbanPosition - b.kanbanPosition; // the list view will use listPosition
+      result = a[manualKey] - b[manualKey];
+      break;
   }
+
+  return result * direction || a.id.localeCompare(b.id);
 }

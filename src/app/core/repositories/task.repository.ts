@@ -3,6 +3,7 @@ import { inject, Service } from '@angular/core';
 import { environment } from '@env/environment';
 import {
   CreateTaskPayload,
+  MoveInListPayload,
   MoveTaskPayload,
   Task,
   UpdateTaskPayload,
@@ -47,5 +48,16 @@ export class TaskRepository {
     return this.http.patch<Task>(`${this.url(boardId)}/${taskId}/hidden`, {
       hidden,
     });
+  }
+
+  public moveInList(
+    boardId: string,
+    taskId: string,
+    payload: MoveInListPayload,
+  ) {
+    return this.http.patch<Task>(
+      `${this.url(boardId)}/${taskId}/move-in-list`,
+      payload,
+    );
   }
 }

@@ -1,1 +1,134 @@
-<p>calendar-view works!</p>
+<div class="flex h-full flex-col gap-4">
+  <app-task-toolbar />
+
+  <div class="flex min-h-0 flex-1 gap-4">
+    <section class="flex min-w-0 flex-1 flex-col gap-3 overflow-auto">
+      <div class="flex items-center gap-2">
+        <h2
+          class="text-surface-800 dark:text-surface-100 min-w-40 text-lg font-semibold"
+        >
+          {{ monthLabel() }}
+        </h2>
+        <button
+          type="button"
+          class="border-surface-200 dark:border-surface-700 text-surface-600 hover:bg-surface-100/80 dark:hover:bg-surface-800/60 flex size-8 items-center justify-center rounded-lg border"
+          (click)="shiftMonth(-1)"
+        >
+          <i class="pi pi-chevron-left text-xs"></i>
+          <span class="sr-only">Previous month</span>
+        </button>
+        <button
+          type="button"
+          class="border-surface-200 dark:border-surface-700 text-surface-600 hover:bg-surface-100/80 dark:hover:bg-surface-800/60 flex size-8 items-center justify-center rounded-lg border"
+          (click)="shiftMonth(1)"
+        >
+          <i class="pi pi-chevron-right text-xs"></i>
+          <span class="sr-only">Next month</span>
+        </button>
+        <button
+          type="button"
+          class="border-surface-200 dark:border-surface-700 text-surface-600 hover:bg-surface-100/80 dark:hover:bg-surface-800/60 rounded-lg border px-3 py-1.5 text-xs font-medium"
+          (click)="goToday()"
+        >
+          Today
+        </button>
+      </div>
+
+      <div
+        class="border-surface-200/60 dark:border-surface-800/60 grid min-w-176 grid-cols-7 overflow-hidden rounded-xl border"
+      >
+        @for (name of weekdays; track name) {
+          <div
+            class="bg-surface-100/60 dark:bg-surface-800/40 text-surface-500 px-2 py-1.5 text-center text-xs font-medium"
+          >
+            {{ name }}
+          </div>
+        }
+
+        @for (day of days(); track day.date) {
+          <div
+            class="group border-surface-200/60 dark:border-surface-800/60 dark:bg-surface-900/40 flex min-h-28 flex-col gap-1 border-t border-l bg-white/60 p-1.5 nth-[7n+1]:border-l-0"
+            [class.opacity-50]="!day.inMonth"
+          >
+            <div class="flex items-center justify-between">
+              <span
+                class="flex size-6 items-center justify-center rounded-full text-xs font-medium"
+                [class.bg-primary-500]="day.isToday"
+                [class.text-white]="day.isToday"
+                [class.text-surface-600]="!day.isToday"
+              >
+                {{ day.day }}
+              </span>
+              <button
+                type="button"
+                class="text-surface-400 hover:text-primary-500 flex size-5 items-center justify-center rounded opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100"
+                (click)="addTask(day.date)"
+              >
+                <i class="pi pi-plus text-[10px]"></i>
+                <span class="sr-only">Add a task on {{ day.date }}</span>
+              </button>
+            </div>
+
+            <div class="flex max-h-28 flex-col gap-1 overflow-y-auto">
+              @for (task of day.tasks; track task.id) {
+                <button
+                  type="button"
+                  class="bg-surface-100/80 dark:bg-surface-800/70 hover:bg-surface-200/80 dark:hover:bg-surface-700/70 flex items-center gap-1.5 rounded-md px-1.5 py-1 text-left text-xs transition-colors"
+                  (click)="openTask(task)"
+                >
+                  <span
+                    class="size-1.5 shrink-0 rounded-full"
+                    [class]="priorityStripe[task.priority]"
+                  ></span>
+                  <span
+                    class="text-surface-700 dark:text-surface-200 min-w-0 flex-1 truncate"
+                    [class.line-through]="task.status === 'completed'"
+                    [class.opacity-60]="task.status === 'completed'"
+                  >
+                    {{ task.title }}
+                  </span>
+                  @if (task.assigneeId) {
+                    <span
+                      class="text-primary-600 dark:text-primary-400 text-[9px] font-bold"
+                    >
+                      {{ initialsOf(task.assigneeId) }}
+                    </span>
+                  }
+                </button>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    </section>
+
+    <aside
+      class="border-surface-200/60 dark:border-surface-800/60 dark:bg-surface-900/60 hidden w-64 shrink-0 flex-col gap-2 overflow-y-auto rounded-xl border bg-white/70 p-3 lg:flex"
+    >
+      <h3 class="text-surface-700 dark:text-surface-200 text-sm font-semibold">
+        No due date ({{ unscheduled().length }})
+      </h3>
+      @for (task of unscheduled(); track task.id) {
+        <button
+          type="button"
+          class="bg-surface-100/80 dark:bg-surface-800/70 hover:bg-surface-200/80 dark:hover:bg-surface-700/70 flex items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-xs transition-colors"
+          (click)="openTask(task)"
+        >
+          <span
+            class="size-1.5 shrink-0 rounded-full"
+            [class]="priorityStripe[task.priority]"
+          ></span>
+          <span
+            class="text-surface-700 dark:text-surface-200 min-w-0 flex-1 truncate"
+          >
+            {{ task.title }}
+          </span>
+        </button>
+      } @empty {
+        <p class="text-surface-400 text-xs">Every task has a date.</p>
+      }
+    </aside>
+  </div>
+</div>
+
+<app-task-details [boardId]="boardId()" />

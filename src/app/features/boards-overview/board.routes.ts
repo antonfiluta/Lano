@@ -18,8 +18,8 @@ export const BOARD_ROUTES: Routes = [
         path: 'tasks',
         title: 'All Tasks View',
         loadComponent: () =>
-          import('../board-tasks/pages/board-views/all-tasks-view/all-tasks-view').then(
-            (m) => m.AllTasksView,
+          import('../board-tasks/pages/board-views/list-view/list-view').then(
+            (m) => m.ListView,
           ),
       },
       {
