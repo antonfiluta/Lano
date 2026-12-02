@@ -5,7 +5,7 @@ import {
   Board,
   BoardUpdates,
   CreateBoardPayload,
-} from '@features/boards-overview/models/board.models';
+} from '@features/boards/models/board.models';
 
 @Service()
 export class BoardRepository {

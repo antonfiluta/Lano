@@ -4,10 +4,7 @@ import { BoardRepository } from '@core/repositories/board.repository';
 import { DashboardRepository } from '@core/repositories/dashboard.repository';
 import { ErrorHandler } from '@core/services/error-handler';
 import { NotificationsService } from '@core/services/notifications.service';
-import {
-  BoardState,
-  BoardUpdates,
-} from '@features/boards-overview/models/board.models';
+import { BoardState, BoardUpdates } from '@features/boards/models/board.models';
 import {
   patchState,
   signalStore,
@@ -80,7 +77,6 @@ export const BoardStore = signalStore(
         withLoading(async () => {
           const userId = authStore.user()?.id ?? null;
           if (store.loadedFor() !== userId) {
-            // another user signed in: never show the data of the previous one
             patchState(store, { boards: [], stats: null, loadedFor: userId });
           }
           await fetchDashboard();
@@ -89,7 +85,7 @@ export const BoardStore = signalStore(
       const addBoard = () =>
         withLoading(async () => {
           await firstValueFrom(boardRepo.addBoard({}));
-          await fetchDashboard(); // the new board and the new numbers come from the server
+          await fetchDashboard();
         });
 
       const deleteBoard = (boardId: string) =>
@@ -158,6 +154,7 @@ export const BoardStore = signalStore(
       };
 
       return {
+        fetchDashboard,
         load,
         addBoard,
         deleteBoard,

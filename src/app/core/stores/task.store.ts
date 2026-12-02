@@ -12,17 +12,17 @@ import {
   TasksState,
   TaskStatus,
   UpdateTaskPayload,
-} from '@features/board-tasks/models/tasks.models';
+} from '@features/tasks/models/tasks.models';
 import {
   compareTasks,
   ManualPositionKey,
-} from '@features/board-tasks/utils/task.compare';
+} from '@features/tasks/utils/task.compare';
 import {
   EMPTY_FILTERS,
   hasActiveFilters,
   matchesFilters,
-} from '@features/board-tasks/utils/task-filters';
-import { computePosition } from '@features/board-tasks/utils/task-position';
+} from '@features/tasks/utils/task-filters';
+import { computePosition } from '@features/tasks/utils/task-position';
 import {
   patchState,
   signalStore,

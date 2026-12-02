@@ -7,7 +7,7 @@ import {
   MoveTaskPayload,
   Task,
   UpdateTaskPayload,
-} from '@features/board-tasks/models/tasks.models';
+} from '@features/tasks/models/tasks.models';
 
 @Service()
 export class TaskRepository {

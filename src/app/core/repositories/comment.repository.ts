@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
 import { environment } from '@env/environment';
-import { TaskComment } from '@features/board-tasks/models/comments.models';
+import { TaskComment } from '@features/tasks/models/comments.models';
 
 @Service()
 export class CommentRepository {

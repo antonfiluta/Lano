@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
 import { environment } from '@env/environment';
-import { DashboardResponse } from '@features/boards-overview/models/board.models';
+import { DashboardResponse } from '@features/boards/models/board.models';
 
 @Service()
 export class DashboardRepository {

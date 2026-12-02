@@ -4,8 +4,8 @@ import { environment } from '@env/environment';
 import {
   AssignableRole,
   BoardMember,
-} from '@features/board-tasks/models/members.models';
-import { BoardRole } from '@features/boards-overview/models/board.models';
+} from '@features/tasks/models/members.models';
+import { BoardRole } from '@features/boards/models/board.models';
 
 @Service()
 export class MemberRepository {

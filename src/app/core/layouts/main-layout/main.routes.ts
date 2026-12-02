@@ -18,7 +18,7 @@ export const MAIN_ROUTES: Routes = [
         path: 'boards',
         title: 'Tasks Log',
         loadComponent: () =>
-          import('@features/boards-overview/pages/boards-overview/boards-overview').then(
+          import('@features/boards/pages/boards-overview/boards-overview').then(
             (m) => m.BoardsOverview,
           ),
       },
@@ -26,9 +26,7 @@ export const MAIN_ROUTES: Routes = [
         path: 'boards/:boardId',
         title: 'Task Board',
         loadChildren: () =>
-          import('@features/boards-overview/board.routes').then(
-            (m) => m.BOARD_ROUTES,
-          ),
+          import('@features/boards/board.routes').then((m) => m.BOARD_ROUTES),
       },
       {
         path: 'habits',

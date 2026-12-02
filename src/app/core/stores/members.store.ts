@@ -6,7 +6,7 @@ import { NotificationsService } from '@core/services/notifications.service';
 import {
   AssignableRole,
   MembersState,
-} from '@features/board-tasks/models/members.models';
+} from '@features/tasks/models/members.models';
 import {
   patchState,
   signalStore,
