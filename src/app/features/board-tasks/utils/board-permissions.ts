@@ -6,7 +6,11 @@ const MIN_ROLE = {
   'member:invite': 'moderator',
   'member:remove': 'moderator',
   'member:changeRole': 'owner',
+
   'board:transferOwnership': 'owner',
+  'board:update': 'moderator',
+  'board:delete': 'owner',
+
   'comment:deleteAny': 'moderator',
 } as const satisfies Record<string, BoardRole>;
 

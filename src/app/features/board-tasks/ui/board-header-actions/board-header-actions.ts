@@ -35,11 +35,15 @@ export class BoardHeaderActions {
     { value: 'desc', label: 'Desc', icon: 'pi-sort-amount-down' },
   ];
 
-  setSort(option: SortOptions): void {
+  protected setSort(option: SortOptions): void {
     this.taskStore.setSortOption(option);
   }
 
-  setType(type: SortType): void {
+  protected setType(type: SortType): void {
     this.taskStore.setSortType(type);
+  }
+
+  protected createTask(): void {
+    this.taskStore.addTask(this.boardId(), {});
   }
 }

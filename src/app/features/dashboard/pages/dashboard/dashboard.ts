@@ -17,6 +17,11 @@ export class Dashboard {
   protected boards = this.boardStore.boards;
   protected stats = this.boardStore.stats;
 
+  protected createBoard = this.boardStore.addBoard;
+  protected createAndOpenBoard = () => {
+    console.log('Open the board');
+  };
+
   quickActions = [
     { label: 'New Board', icon: 'pi-plus', link: '/boards' },
     { label: 'Statistics', icon: 'pi-chart-bar', link: '/statistics' },

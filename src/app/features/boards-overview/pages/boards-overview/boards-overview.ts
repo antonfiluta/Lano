@@ -22,8 +22,8 @@ export class BoardsOverview implements OnInit {
   protected searchControl = new FormControl('');
 
   protected statValues = this.boardStore.stats;
-  protected filteredBoards = this.boardStore.filteredBoards;
   protected isStoreLoading = this.boardStore.isLoading;
+  protected filteredBoards = this.boardStore.filteredBoards;
 
   protected statCards = STAT_CARDS;
 

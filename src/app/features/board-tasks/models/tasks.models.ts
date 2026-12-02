@@ -16,9 +16,9 @@ export type DueFilter = 'any' | 'overdue' | 'today' | 'week' | 'none';
 
 export interface TaskFilters {
   search: string;
-  statuses: TaskStatus[]; // empty = all
-  priorities: TaskPriority[]; // empty = all
-  assignee: string | null; // null = everyone, 'unassigned', or a user id
+  statuses: TaskStatus[];
+  priorities: TaskPriority[];
+  assignee: string | null;
   due: DueFilter;
 }
 
@@ -54,7 +54,7 @@ export interface TasksState {
 }
 
 export interface CreateTaskPayload {
-  title: string;
+  title?: string;
   description?: string | null;
   status?: TaskStatus;
   priority?: TaskPriority;

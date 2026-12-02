@@ -119,7 +119,7 @@ export class KanbanView implements OnInit {
 
   protected addTask(status: TaskStatus): void {
     // The server puts the new task at the end of the column
-    void this.taskStore.addTask(this.boardId(), { title: 'New Task', status });
+    void this.taskStore.addTask(this.boardId(), { status });
   }
 
   protected deleteTask(taskId: string): void {

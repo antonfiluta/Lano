@@ -65,12 +65,11 @@ export const BoardStore = signalStore(
         }
       };
 
-      // One request gives the board list and the statistics.
       const fetchDashboard = async (): Promise<void> => {
         const { stats, boards } = await firstValueFrom(
           dashboardRepo.getStats(toLocalDateString()),
         );
-        patchState(store, { stats, boards });
+        patchState(store, { stats, boards: boards.reverse() });
       };
 
       const load = () =>
