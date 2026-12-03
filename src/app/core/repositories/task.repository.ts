@@ -6,6 +6,7 @@ import {
   MoveInListPayload,
   MoveTaskPayload,
   Task,
+  TaskResponse,
   UpdateTaskPayload,
 } from '@features/tasks/models/tasks.models';
 
@@ -18,11 +19,13 @@ export class TaskRepository {
   }
 
   public getTasks(boardId: string) {
-    return this.http.get<Task[]>(this.url(boardId));
+    return this.http.get<Task[]>(this.url(boardId), {
+      params: { hidden: 'include' },
+    });
   }
 
   public addTask(boardId: string, payload: CreateTaskPayload) {
-    return this.http.post<Task>(this.url(boardId), payload);
+    return this.http.post<TaskResponse>(this.url(boardId), payload);
   }
 
   public updateTask(
@@ -30,7 +33,10 @@ export class TaskRepository {
     taskId: string,
     payload: UpdateTaskPayload,
   ) {
-    return this.http.patch<Task>(`${this.url(boardId)}/${taskId}`, payload);
+    return this.http.patch<TaskResponse>(
+      `${this.url(boardId)}/${taskId}`,
+      payload,
+    );
   }
 
   public deleteTask(boardId: string, taskId: string) {
@@ -38,16 +44,10 @@ export class TaskRepository {
   }
 
   public moveTask(boardId: string, taskId: string, payload: MoveTaskPayload) {
-    return this.http.patch<Task>(
+    return this.http.patch<TaskResponse>(
       `${this.url(boardId)}/${taskId}/move`,
       payload,
     );
-  }
-
-  public setHidden(boardId: string, taskId: string, hidden: boolean) {
-    return this.http.patch<Task>(`${this.url(boardId)}/${taskId}/hidden`, {
-      hidden,
-    });
   }
 
   public moveInList(
@@ -55,9 +55,16 @@ export class TaskRepository {
     taskId: string,
     payload: MoveInListPayload,
   ) {
-    return this.http.patch<Task>(
+    return this.http.patch<TaskResponse>(
       `${this.url(boardId)}/${taskId}/move-in-list`,
       payload,
+    );
+  }
+
+  public setHidden(boardId: string, taskId: string, hidden: boolean) {
+    return this.http.patch<TaskResponse>(
+      `${this.url(boardId)}/${taskId}/hidden`,
+      { hidden },
     );
   }
 }

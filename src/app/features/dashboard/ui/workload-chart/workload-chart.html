@@ -1,0 +1,41 @@
+<div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+  <h2 class="text-surface-700 dark:text-surface-200 text-sm font-semibold">
+    Workload by member
+  </h2>
+
+  @if (boards().length > 0) {
+    <select
+      #boardSelect
+      aria-label="Board for the workload chart"
+      class="border-surface-200/70 bg-surface-100/40 focus:ring-primary-400/20 dark:border-surface-700/60 dark:bg-surface-800/50 text-surface-700 dark:text-surface-200 max-w-56 rounded-lg border px-2 py-1.5 text-sm focus:ring-2 focus:outline-none"
+      (change)="selectBoard(boardSelect.value)"
+    >
+      @for (board of boards(); track board.id) {
+        <option [value]="board.id" [selected]="board.id === selectedBoardId()">
+          {{ board.title }}
+        </option>
+      }
+    </select>
+  }
+</div>
+
+@if (boards().length === 0) {
+  <p class="text-surface-400 py-10 text-center text-sm">
+    Create a board to see the workload.
+  </p>
+} @else if (workload(); as rows) {
+  @if (rows.length > 0) {
+    <div [style.height.rem]="chartHeight()">
+      <p-chart
+        type="bar"
+        [data]="data()"
+        [options]="options()"
+        class="block h-full"
+      />
+    </div>
+  } @else {
+    <p class="text-surface-400 py-10 text-center text-sm">No members.</p>
+  }
+} @else {
+  <p-skeleton height="12rem" />
+}

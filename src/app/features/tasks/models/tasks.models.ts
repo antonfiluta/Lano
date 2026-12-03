@@ -2,7 +2,6 @@ export type TaskStatus = 'to-do' | 'in-progress' | 'completed';
 export type TaskPriority = 'low' | 'medium' | 'high';
 export type BoardView = 'kanban' | 'list' | 'calendar' | 'chart' | 'statistics';
 
-// 'position' means: the manual order of the current view (kanban or list)
 export type SortOptions =
   | 'title'
   | 'status'
@@ -22,7 +21,6 @@ export interface TaskFilters {
   due: DueFilter;
 }
 
-// Exactly what lano-api returns. Dates are ISO strings, dueDate is 'YYYY-MM-DD'.
 export interface Task {
   id: string;
   boardId: string;
@@ -40,7 +38,10 @@ export interface Task {
   hiddenAt: string | null;
   createdAt: string;
   updatedAt: string;
+  commentCount: number;
 }
+
+export type TaskResponse = Omit<Task, 'commentCount'>;
 
 export interface TasksState {
   boardId: string | null;

@@ -15,7 +15,7 @@ export class BoardNav {
 
   protected boardsExpanded = signal<boolean>(true);
 
-  protected boards = this.boardStore.boards;
+  protected boards = this.boardStore.orderedBoards;
   protected isOpen = this.sidebar.isOpen;
 
   protected toggleBoardsCollapse = () => this.boardsExpanded.update((v) => !v);

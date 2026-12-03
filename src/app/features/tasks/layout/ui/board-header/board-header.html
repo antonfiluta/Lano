@@ -6,6 +6,27 @@
 
     <div class="flex items-center gap-3">
       <app-board-members [boardId]="board().id"></app-board-members>
+
+      <!-- <div class="flex items-center gap-2">
+        <app-favorite-button
+          [isFavorite]="board().isFavorite"
+          [label]="board().title"
+          (toggled)="toggleFavorite()"
+        />
+        <div>
+          <button
+            type="button"
+            pButton
+            text
+            severity="danger"
+            (click)="confirmDelete()"
+            class="hover:bg-surface-100/80 dark:hover:bg-surface-800/60 flex size-7 items-center justify-center rounded-lg transition-colors hover:text-red-600"
+          >
+            <i class="pi pi-trash"></i>
+          </button>
+        </div>
+      </div> -->
+
       <app-board-header-options [board]="board()"></app-board-header-options>
     </div>
   </div>
@@ -18,3 +39,5 @@
     <app-board-header-actions [boardId]="board().id"></app-board-header-actions>
   </div>
 </section>
+
+<p-confirmdialog appendTo="body" />

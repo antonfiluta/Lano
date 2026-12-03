@@ -11,6 +11,13 @@
         class="text-md opacity-60 transition-opacity group-hover:opacity-100"
       ></i>
       <span class="capitalize">{{ view.name }}</span>
+      @if (view.route === 'hidden' && hiddenCount() > 0) {
+        <span
+          class="bg-surface-100 dark:bg-surface-800 text-surface-500 dark:text-surface-400 rounded-md px-1.5 py-0.5 text-[10px] font-medium tabular-nums"
+        >
+          {{ hiddenCount() }}
+        </span>
+      }
     </a>
   }
 </nav>

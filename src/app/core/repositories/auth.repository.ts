@@ -1,12 +1,13 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
+import { environment } from '@env/environment';
 import {
   AuthResponse,
+  ChangePasswordData,
   LoginData,
   RegisterData,
   User,
 } from '@features/auth/models/user.model';
-import { environment } from '@env/environment';
 
 @Injectable({
   providedIn: 'root',
@@ -29,6 +30,17 @@ export class AuthRepository {
 
   public logout() {
     return this.http.post<void>(`${this.baseUrl}/logout`, {});
+  }
+
+  public logoutAll() {
+    return this.http.post<void>(`${this.baseUrl}/logout-all`, {});
+  }
+
+  public changePassword(data: ChangePasswordData) {
+    return this.http.post<AuthResponse>(
+      `${this.baseUrl}/change-password`,
+      data,
+    );
   }
 
   public me() {

@@ -22,3 +22,18 @@ export interface LoginData {
 export type RegisterData = LoginData & {
   name: string;
 };
+
+export interface ChangePasswordData {
+  currentPassword: string;
+  newPassword: string;
+}
+
+export interface UpdateProfileData {
+  name?: string;
+  occupation?: string | null;
+}
+
+// `boards` = titles of shared boards that block the deletion
+export type DeleteAccountResult =
+  | { ok: true }
+  | { ok: false; boards: string[] };

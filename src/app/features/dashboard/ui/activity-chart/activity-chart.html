@@ -1,0 +1,27 @@
+<div class="mb-3 flex items-baseline justify-between">
+  <h2 class="text-surface-700 dark:text-surface-200 text-sm font-semibold">
+    Completed tasks
+  </h2>
+  <span class="text-surface-500 dark:text-surface-400 text-xs"
+    >Last 30 days</span
+  >
+</div>
+
+@if (insights(); as value) {
+  <p
+    class="text-surface-800 dark:text-surface-100 mb-3 text-2xl font-bold tabular-nums"
+  >
+    {{ total() }}
+  </p>
+  <div class="h-56">
+    <p-chart
+      type="bar"
+      [data]="data()"
+      [options]="options()"
+      class="block h-full"
+    />
+  </div>
+} @else {
+  <p-skeleton height="2rem" width="4rem" styleClass="mb-3" />
+  <p-skeleton height="14rem" />
+}

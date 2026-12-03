@@ -1,152 +1,99 @@
 <div class="space-y-6">
-  <div class="flex items-center justify-between">
-    <div>
-      <h1 class="text-surface-800 dark:text-surface-100 text-2xl font-bold">
-        Dashboard
-      </h1>
-      <p class="text-surface-400 text-sm">
-        Keep your in hands. All statistics in one place.
-      </p>
-    </div>
+  <section>
+    <h1 class="text-surface-800 dark:text-surface-100 text-2xl font-bold">
+      Welcome back, {{ displayName() }}
+    </h1>
+    <p class="text-surface-500 dark:text-surface-400 text-sm">
+      Here is how your work looks today
+    </p>
+  </section>
 
-    <span class="text-surface-500 dark:text-surface-400 text-sm">
-      {{ date | date: 'EEEE, MMMM d' }}
-    </span>
-  </div>
+  <app-quick-add />
 
-  <div class="flex flex-wrap gap-3">
-    @for (action of quickActions; track action.label) {
-      <a
-        [routerLink]="action.link"
-        class="bg-primary-500/10 text-primary-600 hover:bg-primary-500/20 dark:bg-primary-400/10 dark:text-primary-400 dark:hover:bg-primary-400/20 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors"
+  <section class="grid grid-cols-2 gap-4 sm:grid-cols-4" aria-label="My tasks">
+    @for (stat of statCards; track stat.valueName) {
+      <div
+        class="border-surface-200/50 dark:border-surface-700/50 dark:bg-surface-900/70 rounded-xl border bg-white/70 p-4 shadow-sm backdrop-blur-sm"
       >
-        <i [class]="'pi ' + action.icon"></i>
-        {{ action.label }}
-      </a>
+        @if (statValues(); as values) {
+          <div class="mb-2 flex items-center gap-2">
+            <i [class]="'pi ' + stat.icon + ' text-lg ' + stat.color"></i>
+            <span class="text-surface-500 dark:text-surface-400 text-sm">{{
+              stat.label
+            }}</span>
+          </div>
+          <p
+            class="text-surface-800 dark:text-surface-100 text-2xl font-bold tabular-nums"
+          >
+            {{ values[stat.valueName] }}
+          </p>
+        } @else {
+          <div class="mb-2 flex gap-2">
+            <p-skeleton shape="circle" size="1.4rem" />
+            <p-skeleton height="1.4rem" width="6rem" />
+          </div>
+          <p-skeleton height="1.5rem" width="3rem" />
+        }
+      </div>
     }
-  </div>
+  </section>
 
-  <div
-    class="animate-card grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5"
-  >
-    <div
-      class="border-surface-200/50 dark:border-surface-700/50 dark:bg-surface-900/70 rounded-xl border bg-white/70 p-4 shadow-sm backdrop-blur-sm"
-    >
-      <div class="flex items-center justify-between">
-        <span class="text-surface-500 dark:text-surface-400 text-sm"
-          >Total Tasks</span
-        >
-        <i class="pi pi-tasks text-primary-500"></i>
-      </div>
-      <p class="text-surface-800 dark:text-surface-100 mt-2 text-2xl font-bold">
-        {{ stats()?.total }}
-      </p>
-    </div>
-
-    <div
-      class="border-surface-200/50 dark:border-surface-700/50 dark:bg-surface-900/70 rounded-xl border bg-white/70 p-4 shadow-sm backdrop-blur-sm"
-    >
-      <div class="flex items-center justify-between">
-        <span class="text-surface-500 dark:text-surface-400 text-sm"
-          >Completed</span
-        >
-        <i class="pi pi-check-circle text-emerald-500"></i>
-      </div>
-      <p class="text-surface-800 dark:text-surface-100 mt-2 text-2xl font-bold">
-        {{ stats()?.completed }}
-      </p>
-    </div>
-
-    <div
-      class="border-surface-200/50 dark:border-surface-700/50 dark:bg-surface-900/70 rounded-xl border bg-white/70 p-4 shadow-sm backdrop-blur-sm"
-    >
-      <div class="flex items-center justify-between">
-        <span class="text-surface-500 dark:text-surface-400 text-sm"
-          >Active Habits</span
-        >
-        <i class="pi pi-heart text-rose-500"></i>
-      </div>
-      <p class="text-surface-800 dark:text-surface-100 mt-2 text-2xl font-bold">
-        {{ stats()?.active }}
-      </p>
-    </div>
-
-    <div
-      class="border-surface-200/50 dark:border-surface-700/50 dark:bg-surface-900/70 rounded-xl border bg-white/70 p-4 shadow-sm backdrop-blur-sm"
-    >
-      <div class="flex items-center justify-between">
-        <span class="text-surface-500 dark:text-surface-400 text-sm"
-          >Avg Sleep</span
-        >
-        <i class="pi pi-moon text-indigo-500"></i>
-      </div>
-      <p class="text-surface-800 dark:text-surface-100 mt-2 text-2xl font-bold">
-        {{ 'NO DATA' }}
-      </p>
-    </div>
-
-    <div
-      class="border-surface-200/50 dark:border-surface-700/50 dark:bg-surface-900/70 rounded-xl border bg-white/70 p-4 shadow-sm backdrop-blur-sm"
-    >
-      <div class="flex items-center justify-between">
-        <span class="text-surface-500 dark:text-surface-400 text-sm"
-          >Productivity</span
-        >
-        <i class="pi pi-chart-line text-amber-500"></i>
-      </div>
-      <p class="text-surface-800 dark:text-surface-100 mt-2 text-2xl font-bold">
-        {{ 'NO DATA' }}%
-      </p>
-    </div>
-  </div>
-
-  <div>
-    <h2
-      class="text-surface-700 dark:text-surface-300 mb-3 text-lg font-semibold"
-    >
-      Your Boards
-    </h2>
-    <div
-      class="animate-card grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
-    >
-      @for (board of boards(); track board.id) {
-        <a
-          class="hover:bg-primary-50 dark:hover:bg-primary-400/15 group border-surface-200/50 dark:border-surface-700/50 dark:bg-surface-900/70 relative overflow-hidden rounded-xl border bg-white/70 p-5 shadow-sm backdrop-blur-sm transition-all hover:shadow-md"
-          [routerLink]="'/boards/' + board.id"
-        >
-          <div class="relative flex items-start justify-between">
-            <div class="flex items-center gap-3">
+  @if (favoriteBoards().length > 0) {
+    <section aria-label="Favorite boards">
+      <h2
+        class="text-surface-700 dark:text-surface-300 mb-3 flex items-center gap-2 text-sm font-semibold"
+      >
+        <i class="pi pi-star-fill text-primary-500 text-xs"></i>
+        Favorite boards
+      </h2>
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        @for (board of favoriteBoards(); track board.id) {
+          <a
+            [routerLink]="['/boards', board.id]"
+            class="group border-surface-200/50 dark:border-surface-700/50 dark:bg-surface-900/70 rounded-xl border bg-white/70 p-3 shadow-sm backdrop-blur-sm transition-all hover:scale-[1.02] hover:shadow-md"
+          >
+            <div class="flex items-center gap-2.5">
               <div
-                class="bg-primary-500/10 text-primary-600 dark:bg-primary-400/10 dark:text-primary-400 flex h-10 w-10 items-center justify-center rounded-lg"
+                class="bg-primary-500/10 text-primary-600 dark:bg-primary-400/10 dark:text-primary-400 flex size-8 shrink-0 items-center justify-center rounded-lg"
               >
-                <i [class]="'pi pi-' + board.icon"></i>
+                <i [class]="'pi pi-' + board.icon + ' text-sm'"></i>
               </div>
-              <div>
-                <h3 class="text-surface-800 dark:text-surface-100 font-medium">
+              <div class="min-w-0 flex-1">
+                <p
+                  class="text-surface-800 dark:text-surface-100 truncate text-sm font-medium"
+                >
                   {{ board.title }}
-                </h3>
-                <p class="text-surface-500 dark:text-surface-400 text-sm">
-                  {{ board.taskCount }} tasks
+                </p>
+                <p
+                  class="text-surface-500 dark:text-surface-400 text-xs tabular-nums"
+                >
+                  {{ board.taskCount }} tasks · {{ board.progress }}%
                 </p>
               </div>
             </div>
-            <i
-              class="pi pi-chevron-right text-surface-400 dark:text-surface-500 transition-transform group-hover:translate-x-1"
-            ></i>
-          </div>
-        </a>
-      }
-      <button
-        class="border-surface-300/50 hover:border-primary-400/50 hover:bg-primary-500/5 dark:border-surface-600/50 dark:bg-surface-900/40 dark:hover:border-primary-400/40 flex cursor-pointer items-center justify-center rounded-xl border-2 border-dashed bg-white/40 p-5 backdrop-blur-sm transition-all"
-        (click)="createBoard()"
-      >
-        <div
-          class="text-surface-400 dark:text-surface-500 flex flex-col items-center gap-1"
-        >
-          <i class="pi pi-plus text-2xl"></i>
-          <span class="text-sm font-medium">Create Board</span>
-        </div>
-      </button>
-    </div>
-  </div>
+            <div
+              class="bg-surface-200 dark:bg-surface-700 mt-2.5 h-1 w-full rounded-full"
+            >
+              <div
+                class="bg-primary-500 h-full rounded-full"
+                [style.width.%]="board.progress"
+              ></div>
+            </div>
+          </a>
+        }
+      </div>
+    </section>
+  }
+
+  <section class="grid gap-4 lg:grid-cols-3">
+    <app-activity-chart class="lg:col-span-2" />
+    <app-progress-tiles />
+  </section>
+
+  <section class="grid gap-4 lg:grid-cols-3">
+    <app-distribution-charts class="lg:col-span-2" />
+    <app-focus-list />
+  </section>
+
+  <app-workload-chart />
 </div>

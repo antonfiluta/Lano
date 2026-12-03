@@ -2,7 +2,6 @@ import { Component, inject, input } from '@angular/core';
 import { TaskStore } from '@core/stores/task.store';
 import { TaskDialog } from '@features/tasks/ui/task-dialog/task-dialog';
 
-// One tag in every view. The selected task lives in the store, so all views behave the same.
 @Component({
   selector: 'app-task-details',
   imports: [TaskDialog],

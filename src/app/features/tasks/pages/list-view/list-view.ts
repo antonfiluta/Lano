@@ -40,13 +40,39 @@ export class ListView implements OnInit {
   protected readonly priorityText = PRIORITY_TEXT;
   protected readonly statusDot = STATUS_DOT;
   protected readonly today = toLocalDateString();
+  protected readonly isFiltered = this.taskStore.isFiltered;
+  protected readonly members = this.membersStore.members;
 
-  // The same grid for the header and for every row, so the columns line up
   protected readonly rowGrid =
-    'grid grid-cols-[1.5rem_minmax(0,1fr)_7.5rem_5rem_2.5rem_5rem_2rem] items-center gap-3 px-3';
+    'grid grid-cols-[1.5rem_minmax(0,1fr)_7.5rem_5rem_9.5rem_5rem_4rem] items-center gap-3 px-3';
 
   ngOnInit(): void {
-    void this.membersStore.load(this.boardId()); // names for the assignee initials
+    void this.membersStore.load(this.boardId());
+  }
+
+  protected async changeAssignee(
+    task: Task,
+    select: HTMLSelectElement,
+  ): Promise<void> {
+    const assigneeId = select.value === '' ? null : select.value;
+    if (assigneeId === task.assigneeId) return;
+
+    const ok = await this.taskStore.updateTask(task.id, { assigneeId });
+    if (!ok) select.value = task.assigneeId ?? ''; // the server said no: show the old value again
+  }
+
+  protected canHide(task: Task): boolean {
+    return task.status !== 'in-progress';
+  }
+
+  protected async hideTask(task: Task): Promise<void> {
+    if (!this.canHide(task)) return;
+
+    if (await this.taskStore.setHidden(task.id, true)) {
+      this.notify.info({
+        detail: 'Task hidden. You can find it in the "Hidden" tab.',
+      });
+    }
   }
 
   protected onDrop(event: CdkDragDrop<Task[]>): void {

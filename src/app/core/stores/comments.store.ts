@@ -4,6 +4,7 @@ import { ErrorHandler } from '@core/services/error-handler';
 import { CommentsState } from '@features/tasks/models/comments.models';
 import { patchState, signalStore, withMethods, withState } from '@ngrx/signals';
 import { firstValueFrom } from 'rxjs';
+import { TaskStore } from './task.store';
 
 const initialCommentsState: CommentsState = {
   boardId: null,
@@ -14,8 +15,6 @@ const initialCommentsState: CommentsState = {
   error: false,
 };
 
-// No providedIn: every component that lists it in `providers` gets its OWN store,
-// and the store is destroyed with the component. No stale comments of another task.
 export const CommentsStore = signalStore(
   withState(initialCommentsState),
   withMethods(
@@ -23,12 +22,19 @@ export const CommentsStore = signalStore(
       store,
       repo = inject(CommentRepository),
       errorHandler = inject(ErrorHandler),
+      taskStore = inject(TaskStore),
     ) => {
       const ids = () => {
         const boardId = store.boardId();
         const taskId = store.taskId();
         if (!boardId || !taskId) throw new Error('Comments are not loaded');
         return { boardId, taskId };
+      };
+
+      // The counter on the task card must always match the list in the drawer
+      const syncCount = (): void => {
+        const taskId = store.taskId();
+        if (taskId) taskStore.setCommentCount(taskId, store.comments().length);
       };
 
       const load = async (boardId: string, taskId: string): Promise<void> => {
@@ -44,6 +50,7 @@ export const CommentsStore = signalStore(
             repo.getComments(boardId, taskId),
           );
           patchState(store, { comments, isLoading: false });
+          syncCount();
         } catch (error) {
           errorHandler.handle(error, 'CommentsStore.load');
           patchState(store, { error: true, isLoading: false });
@@ -75,6 +82,7 @@ export const CommentsStore = signalStore(
           patchState(store, (state) => ({
             comments: [...state.comments, comment],
           }));
+          syncCount();
         }, 'CommentsStore.add');
 
       const edit = (commentId: string, content: string) =>
@@ -99,6 +107,7 @@ export const CommentsStore = signalStore(
               (comment) => comment.id !== commentId,
             ),
           }));
+          syncCount();
         }, 'CommentsStore.remove');
 
       return { load, add, edit, remove };

@@ -9,6 +9,7 @@ import {
   SortType,
   Task,
   TaskFilters,
+  TaskResponse,
   TasksState,
   TaskStatus,
   UpdateTaskPayload,
@@ -48,21 +49,44 @@ export const TaskStore = signalStore(
   { providedIn: 'root' },
   withState(initialTasksState),
   withComputed((store) => {
-    // 1. FILTER (and search)
     const isFiltered = computed(() => hasActiveFilters(store.filters()));
+    const isSearching = computed(() => store.filters().search.trim() !== '');
+    const isSorted = computed(
+      () => store.sortBy() !== 'position' || store.sortType() !== 'asc',
+    );
 
-    const visibleTasks = computed(() => {
-      if (!isFiltered()) return store.tasks();
+    // number of active filters in the filter popover (search has its own dot)
+    const activeFilterCount = computed(() => {
+      const filters = store.filters();
+      return (
+        (filters.statuses.length > 0 ? 1 : 0) +
+        (filters.priorities.length > 0 ? 1 : 0) +
+        (filters.assignee !== null ? 1 : 0) +
+        (filters.due !== 'any' ? 1 : 0)
+      );
+    });
+
+    // Hidden tasks stay in the store (the "Hidden" tab needs them), but the
+    // kanban, list and calendar work only with the active ones.
+    const activeTasks = computed(() =>
+      store.tasks().filter((task) => task.hiddenAt === null),
+    );
+    const hiddenOnly = computed(() =>
+      store.tasks().filter((task) => task.hiddenAt !== null),
+    );
+
+    const applyFilters = (tasks: Task[]): Task[] => {
+      if (!isFiltered()) return tasks;
 
       const filters = store.filters();
       const today = toLocalDateString();
       const weekEnd = toLocalDateString(addDays(new Date(), 6));
-      return store
-        .tasks()
-        .filter((task) => matchesFilters(task, filters, today, weekEnd));
-    });
+      return tasks.filter((task) =>
+        matchesFilters(task, filters, today, weekEnd),
+      );
+    };
 
-    // 2. SORT. In manual order every view uses its own position column.
+    // In manual order every view uses its own position column.
     const sortTasks = (tasks: Task[], manualKey: ManualPositionKey): Task[] => {
       const sortBy = store.sortBy();
       const direction = store.sortType() === 'asc' ? 1 : -1;
@@ -71,8 +95,11 @@ export const TaskStore = signalStore(
       );
     };
 
-    // 3. The result for each view
+    const visibleTasks = computed(() => applyFilters(activeTasks()));
     const listTasks = computed(() => sortTasks(visibleTasks(), 'listPosition'));
+    const hiddenTasks = computed(() =>
+      sortTasks(applyFilters(hiddenOnly()), 'listPosition'),
+    );
 
     const kanbanTasks = computed(() => {
       const grouped: Record<TaskStatus, Task[]> = {
@@ -86,8 +113,7 @@ export const TaskStore = signalStore(
       return grouped;
     });
 
-    // Drag and drop works only in manual order without filters. In any other mode
-    // the order on the screen is not the order of the saved positions.
+    // Drag and drop works only in manual order without filters.
     const canReorder = computed(
       () =>
         store.sortBy() === 'position' &&
@@ -95,41 +121,26 @@ export const TaskStore = signalStore(
         !isFiltered(),
     );
 
-    // The drawer shows the task from ALL tasks, so a filter cannot close it
+    // The drawer reads from ALL tasks, so a filter can never close it
     const selectedTask = computed(
       () =>
         store.tasks().find((task) => task.id === store.selectedTaskId()) ??
         null,
     );
 
-    const isSearching = computed(() => store.filters().search.trim() !== '');
-
-    // number of active filters in the filter popover (search has its own badge)
-    const activeFilterCount = computed(() => {
-      const filters = store.filters();
-      return (
-        (filters.statuses.length > 0 ? 1 : 0) +
-        (filters.priorities.length > 0 ? 1 : 0) +
-        (filters.assignee !== null ? 1 : 0) +
-        (filters.due !== 'any' ? 1 : 0)
-      );
-    });
-
-    const isSorted = computed(
-      () => store.sortBy() !== 'position' || store.sortType() !== 'asc',
-    );
-
     return {
       isFiltered,
+      isSearching,
+      isSorted,
+      activeFilterCount,
       listTasks,
       kanbanTasks,
+      hiddenTasks,
       canReorder,
       selectedTask,
       filteredCount: computed(() => visibleTasks().length),
-      totalCount: computed(() => store.tasks().length),
-      isSearching,
-      activeFilterCount,
-      isSorted,
+      totalCount: computed(() => activeTasks().length),
+      hiddenCount: computed(() => hiddenOnly().length),
     };
   }),
   withMethods(
@@ -150,9 +161,14 @@ export const TaskStore = signalStore(
         }
       };
 
-      const replaceTask = (task: Task): void => {
+      // Answers of single-task endpoints have no commentCount: we keep the one we already have
+      const replaceTask = (task: TaskResponse): void => {
         patchState(store, (state) => ({
-          tasks: state.tasks.map((item) => (item.id === task.id ? task : item)),
+          tasks: state.tasks.map((item) =>
+            item.id === task.id
+              ? { ...task, commentCount: item.commentCount }
+              : item,
+          ),
         }));
       };
 
@@ -181,7 +197,10 @@ export const TaskStore = signalStore(
       ): Promise<Task | null> => {
         patchState(store, { isLoading: true, error: false });
         try {
-          const task = await firstValueFrom(taskRepo.addTask(boardId, payload));
+          const created = await firstValueFrom(
+            taskRepo.addTask(boardId, payload),
+          );
+          const task: Task = { ...created, commentCount: 0 };
           if (store.boardId() === boardId) {
             patchState(store, (state) => ({ tasks: [...state.tasks, task] }));
           }
@@ -223,6 +242,35 @@ export const TaskStore = signalStore(
           return { tasks: store.tasks().filter((task) => task.id !== taskId) };
         });
 
+      // The server allows hiding only "to-do" and "completed" tasks
+      const setHidden = async (
+        taskId: string,
+        hidden: boolean,
+      ): Promise<boolean> => {
+        const boardId = store.boardId();
+        if (!boardId) return false;
+
+        try {
+          const saved = await firstValueFrom(
+            taskRepo.setHidden(boardId, taskId, hidden),
+          );
+          if (store.boardId() === boardId) replaceTask(saved);
+          return true;
+        } catch (error) {
+          errorHandler.handle(error, 'TaskStore.setHidden');
+          return false;
+        }
+      };
+
+      // Called by the comments of the open task, so the card counter is always right
+      const setCommentCount = (taskId: string, commentCount: number): void => {
+        patchState(store, (state) => ({
+          tasks: state.tasks.map((task) =>
+            task.id === taskId ? { ...task, commentCount } : task,
+          ),
+        }));
+      };
+
       // Kanban move: can change the status
       const moveTask = async (
         taskId: string,
@@ -234,10 +282,27 @@ export const TaskStore = signalStore(
 
         const positionOf = (id: string | null) =>
           store.tasks().find((task) => task.id === id)?.kanbanPosition ?? null;
-        const optimisticPosition = computePosition(
-          positionOf(move.afterTaskId),
-          positionOf(move.beforeTaskId),
-        );
+
+        const endOfColumn = (): number => {
+          const positions = store
+            .tasks()
+            .filter(
+              (task) =>
+                task.status === move.status &&
+                task.hiddenAt === null &&
+                task.id !== taskId,
+            )
+            .map((task) => task.kanbanPosition);
+          return positions.length > 0 ? Math.max(...positions) + 1 : 1;
+        };
+
+        const optimisticPosition =
+          move.afterTaskId === null && move.beforeTaskId === null
+            ? endOfColumn()
+            : computePosition(
+                positionOf(move.afterTaskId),
+                positionOf(move.beforeTaskId),
+              );
 
         const statusChanged = move.status !== original.status;
         replaceTask({
@@ -297,10 +362,10 @@ export const TaskStore = signalStore(
           replaceTask(saved);
 
           if (saved.listPosition !== optimisticPosition) {
-            await withLoading(() => fetchTasks(boardId)); // the server renumbered the list
+            await withLoading(() => fetchTasks(boardId));
           }
         } catch (error) {
-          replaceTask(original); // rollback
+          replaceTask(original);
           errorHandler.handle(error, 'TaskStore.moveInList');
         }
       };
@@ -315,6 +380,10 @@ export const TaskStore = signalStore(
         }));
       };
 
+      const resetFilters = () => {
+        patchState(store, { filters: EMPTY_FILTERS });
+      };
+
       const clearFilters = () => {
         patchState(store, (state) => ({
           filters: { ...EMPTY_FILTERS, search: state.filters.search },
@@ -325,10 +394,6 @@ export const TaskStore = signalStore(
         patchState(store, { sortBy: 'position', sortType: 'asc' });
       };
 
-      const resetFilters = () => {
-        patchState(store, { filters: EMPTY_FILTERS });
-      };
-
       const setSortOption = (sortBy: SortOptions) => {
         patchState(store, { sortBy });
       };
@@ -337,14 +402,13 @@ export const TaskStore = signalStore(
         patchState(store, { sortType });
       };
 
-      // For clickable column headers: a second click flips the direction
       const toggleSort = (sortBy: SortOptions) => {
-        if (store.sortBy() === sortBy) {
-          patchState(store, {
-            sortType: store.sortType() === 'asc' ? 'desc' : 'asc',
-          });
-        } else {
+        if (store.sortBy() !== sortBy) {
           patchState(store, { sortBy, sortType: 'asc' });
+        } else if (store.sortType() === 'asc') {
+          patchState(store, { sortType: 'desc' });
+        } else {
+          patchState(store, { sortBy: 'position', sortType: 'asc' }); // 3rd click
         }
       };
 
@@ -353,13 +417,15 @@ export const TaskStore = signalStore(
         addTask,
         updateTask,
         deleteTask,
+        setHidden,
+        setCommentCount,
         moveTask,
         moveInList,
         selectTask,
         setFilters,
         resetFilters,
-        resetSort,
         clearFilters,
+        resetSort,
         setSortOption,
         setSortType,
         toggleSort,

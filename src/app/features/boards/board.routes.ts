@@ -29,6 +29,14 @@ export const BOARD_ROUTES: Routes = [
           ),
       },
       {
+        path: 'hidden',
+        title: 'Lano Hidden Tasks',
+        loadComponent: () =>
+          import('../tasks/pages/hidden-view/hidden-view').then(
+            (m) => m.HiddenView,
+          ),
+      },
+      {
         path: '',
         pathMatch: 'full',
         redirectTo: 'kanban',

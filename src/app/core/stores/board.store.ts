@@ -15,6 +15,7 @@ import {
 import { toLocalDateString } from '@shared/utils/date.utils';
 import { firstValueFrom } from 'rxjs';
 import { AuthStore } from './auth.store';
+import { compareBoards } from '@features/tasks/utils/board-order';
 
 const initialBoardState: BoardState = {
   boards: [],
@@ -28,20 +29,22 @@ const initialBoardState: BoardState = {
 export const BoardStore = signalStore(
   { providedIn: 'root' },
   withState(initialBoardState),
-  withComputed((store) => ({
-    filteredBoards: computed(() => {
-      const query = store.boardSearchQuery().toLowerCase().trim();
-      const boards = store.boards();
+  withComputed((store) => {
+    const orderedBoards = computed(() =>
+      [...store.boards()].sort(compareBoards),
+    );
 
-      const filtered = query
+    const filteredBoards = computed(() => {
+      const query = store.boardSearchQuery().toLowerCase().trim();
+      const boards = orderedBoards();
+
+      return query
         ? boards.filter((board) => board.title.toLowerCase().includes(query))
         : boards;
+    });
 
-      return [...filtered].sort(
-        (a, b) => Number(b.isFavorite) - Number(a.isFavorite),
-      );
-    }),
-  })),
+    return { orderedBoards, filteredBoards };
+  }),
   withMethods(
     (
       store,

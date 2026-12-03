@@ -1,0 +1,22 @@
+<button
+  type="button"
+  class="hover:bg-surface-100/80 dark:hover:bg-surface-800/60 flex size-7 items-center justify-center rounded-lg transition-colors"
+  [attr.aria-pressed]="isFavorite()"
+  [title]="isFavorite() ? 'Remove from favorites' : 'Add to favorites'"
+  (click)="onClick($event)"
+>
+  <i
+    [class]="
+      isFavorite()
+        ? 'pi pi-star-fill text-primary-500/80'
+        : 'pi pi-star text-surface-400 dark:text-surface-500'
+    "
+  ></i>
+  <span class="sr-only">
+    {{
+      isFavorite()
+        ? 'Remove ' + label() + ' from favorites'
+        : 'Add ' + label() + ' to favorites'
+    }}
+  </span>
+</button>

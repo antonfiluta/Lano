@@ -1,6 +1,7 @@
-import { Component, input } from '@angular/core';
+import { Component, input, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { BOARD_VIEWS } from '@features/tasks/utils/board-layout.constants';
+import { TaskStore } from '@core/stores/task.store';
 
 @Component({
   selector: 'app-board-header-nav',
@@ -10,5 +11,7 @@ import { BOARD_VIEWS } from '@features/tasks/utils/board-layout.constants';
 })
 export class BoardHeaderNav {
   public readonly boardId = input.required<string>();
+  protected readonly hiddenCount = inject(TaskStore).hiddenCount;
+
   protected boardViews = BOARD_VIEWS;
 }

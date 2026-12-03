@@ -16,6 +16,7 @@ export interface BoardViewModel {
   title: string;
   icon: string;
   description: string;
+  createdAt: string;
   archivedAt: string | null;
   role: BoardRole;
   isFavorite: boolean;

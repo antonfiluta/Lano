@@ -1,0 +1,77 @@
+<h2
+  class="text-surface-700 dark:text-surface-200 mb-3 flex items-center gap-2 text-sm font-semibold"
+>
+  My focus
+  @if (focus()) {
+    <span
+      class="bg-surface-100 dark:bg-surface-800 text-surface-500 dark:text-surface-400 rounded-md px-1.5 py-0.5 text-[10px] font-medium tabular-nums"
+    >
+      {{ count() }}
+    </span>
+  }
+</h2>
+
+@if (focus()) {
+  <div class="flex max-h-96 flex-col gap-4 overflow-y-auto pr-1">
+    @for (group of groups(); track group.key) {
+      <section>
+        <h3
+          class="mb-1.5 text-[11px] font-semibold tracking-wider uppercase"
+          [class]="group.color"
+        >
+          {{ group.label }} ({{ group.total }})
+        </h3>
+        <ul class="flex flex-col gap-1">
+          @for (task of group.shown; track task.id) {
+            <li>
+              <a
+                [routerLink]="['/boards', task.boardId, 'kanban']"
+                class="hover:bg-surface-100/80 dark:hover:bg-surface-800/60 flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors"
+              >
+                <span
+                  class="size-2 shrink-0 rounded-full"
+                  [class]="priorityStripe[task.priority]"
+                ></span>
+                <span class="min-w-0 flex-1">
+                  <span
+                    class="text-surface-800 dark:text-surface-100 block truncate text-sm"
+                  >
+                    {{ task.title }}
+                  </span>
+                  <span
+                    class="text-surface-500 dark:text-surface-400 flex items-center gap-1 text-xs"
+                  >
+                    <i [class]="'pi pi-' + task.boardIcon + ' text-[10px]'"></i>
+                    <span class="truncate">{{ task.boardTitle }}</span>
+                  </span>
+                </span>
+                <span
+                  class="text-surface-500 dark:text-surface-400 shrink-0 text-xs"
+                >
+                  {{ task.dueDate | date: 'MMM d' }}
+                </span>
+              </a>
+            </li>
+          }
+        </ul>
+        @if (group.total > group.shown.length) {
+          <p class="text-surface-400 mt-1 px-2 text-xs">
+            +{{ group.total - group.shown.length }} more
+          </p>
+        }
+      </section>
+    } @empty {
+      <div
+        class="text-surface-400 flex flex-col items-center gap-1 py-10 text-sm"
+      >
+        <i class="pi pi-check-circle text-lg"></i>
+        Nothing is due. Enjoy the calm.
+      </div>
+    }
+  </div>
+} @else {
+  <p-skeleton height="1rem" width="6rem" styleClass="mb-3" />
+  <p-skeleton height="2.5rem" styleClass="mb-2" />
+  <p-skeleton height="2.5rem" styleClass="mb-2" />
+  <p-skeleton height="2.5rem" />
+}

@@ -7,104 +7,110 @@
   [modal]="true"
   [dismissible]="true"
   [closeOnEscape]="true"
+  (onShow)="focusTitle()"
   (onHide)="closed.emit()"
 >
-  <div class="flex flex-col gap-6">
-    <section class="flex flex-col gap-4">
-      <div class="flex flex-col gap-1.5">
-        <label
-          for="task-title"
-          class="text-surface-600 dark:text-surface-300 text-xs font-medium"
-        >
-          Title
-        </label>
-        <input
-          #titleInput
-          id="task-title"
-          type="text"
-          maxlength="255"
-          class="border-surface-200 dark:border-surface-700 dark:bg-surface-800/50 focus:border-primary-400 focus:ring-primary-400/20 rounded-lg border bg-white/80 px-3 py-2 text-sm outline-none focus:ring-2"
-          [value]="title()"
-          (input)="title.set(titleInput.value)"
-        />
-      </div>
+  <div class="flex flex-col gap-6" [formGroup]="form">
+    <input
+      #titleInput
+      formControlName="title"
+      aria-label="Task title"
+      maxlength="255"
+      placeholder="Task title"
+      class="text-surface-900 dark:text-surface-50 hover:border-surface-200 dark:hover:border-surface-700 focus:border-primary-400 focus:ring-primary-400/20 w-full rounded-lg border border-transparent bg-transparent px-2 py-1.5 text-xl font-semibold tracking-tight transition-all focus:ring-2 focus:outline-none"
+      (blur)="restoreEmptyTitle()"
+    />
 
-      <div class="flex flex-col gap-1.5">
-        <label
-          for="task-description"
-          class="text-surface-600 dark:text-surface-300 text-xs font-medium"
-        >
-          Description
-        </label>
-        <textarea
-          #descriptionInput
-          id="task-description"
-          rows="5"
-          maxlength="10000"
-          class="border-surface-200 dark:border-surface-700 dark:bg-surface-800/50 focus:border-primary-400 focus:ring-primary-400/20 resize-none rounded-lg border bg-white/80 px-3 py-2 text-sm outline-none focus:ring-2"
-          [value]="description()"
-          (input)="description.set(descriptionInput.value)"
-        ></textarea>
-      </div>
-
-      <div class="grid grid-cols-2 gap-3">
-        <div class="flex flex-col gap-1.5">
-          <label
-            for="task-priority"
-            class="text-surface-600 dark:text-surface-300 text-xs font-medium"
-          >
-            Priority
-          </label>
+    <div
+      class="grid grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-3.5"
+    >
+      <label
+        for="task-status"
+        class="text-surface-500 dark:text-surface-400 flex items-center gap-2 text-sm"
+      >
+        <i class="pi pi-circle text-xs"></i>
+        Status
+      </label>
+      <div class="flex flex-col gap-1">
+        <div class="flex items-center gap-2">
+          <span
+            class="size-2 shrink-0 rounded-full"
+            [class]="statusDot[task().status]"
+          ></span>
           <select
-            #prioritySelect
-            id="task-priority"
-            class="border-surface-200 dark:border-surface-700 dark:bg-surface-800 rounded-lg border bg-white px-2 py-2 text-sm capitalize"
-            (change)="onPriorityChange(prioritySelect.value)"
+            #statusSelect
+            id="task-status"
+            class="flex-1 capitalize"
+            [class]="controlClass"
+            [disabled]="task().hiddenAt !== null"
+            (change)="changeStatus(statusSelect)"
           >
-            @for (item of priorities; track item) {
-              <option [value]="item" [selected]="priority() === item">
-                {{ item }}
+            @for (status of statuses; track status) {
+              <option [value]="status" [selected]="task().status === status">
+                {{ status.replace('-', ' ') }}
               </option>
             }
           </select>
         </div>
-
-        <div class="flex flex-col gap-1.5">
-          <label
-            for="task-due"
-            class="text-surface-600 dark:text-surface-300 text-xs font-medium"
-          >
-            Due date
-          </label>
-          <input
-            #dueInput
-            id="task-due"
-            type="date"
-            class="border-surface-200 dark:border-surface-700 dark:bg-surface-800/50 rounded-lg border bg-white/80 px-2 py-2 text-sm"
-            [value]="dueDate()"
-            (input)="dueDate.set(dueInput.value)"
-          />
-        </div>
+        @if (task().hiddenAt) {
+          <p class="text-surface-400 dark:text-surface-500 text-xs">
+            This task is hidden. Unhide it to change the status.
+          </p>
+        }
       </div>
 
-      <div class="flex flex-col gap-1.5">
-        <label
-          for="task-assignee"
-          class="text-surface-600 dark:text-surface-300 text-xs font-medium"
-        >
-          Assignee
-        </label>
+      <span
+        id="task-priority-label"
+        class="text-surface-500 dark:text-surface-400 flex items-center gap-2 text-sm"
+      >
+        <i class="pi pi-flag text-xs"></i>
+        Priority
+      </span>
+      <div
+        role="group"
+        aria-labelledby="task-priority-label"
+        class="flex gap-1.5"
+      >
+        @for (item of priorities; track item) {
+          <button
+            type="button"
+            class="rounded-md border px-2.5 py-1 text-xs font-medium capitalize transition-colors"
+            [class]="task().priority === item ? priorityChip[item] : chipOff"
+            [attr.aria-pressed]="task().priority === item"
+            (click)="setPriority(item)"
+          >
+            {{ item }}
+          </button>
+        }
+      </div>
+
+      <label
+        for="task-assignee"
+        class="text-surface-500 dark:text-surface-400 flex items-center gap-2 text-sm"
+      >
+        <i class="pi pi-user text-xs"></i>
+        Assignee
+      </label>
+      <div class="flex items-center gap-2">
+        @if (task().assigneeId) {
+          <div
+            class="bg-primary-50 text-primary-600 dark:bg-primary-900/20 dark:text-primary-400 flex size-6 shrink-0 items-center justify-center rounded-full text-[10px] font-bold"
+          >
+            {{ initialsOf(task().assigneeId) }}
+          </div>
+        }
         <select
           #assigneeSelect
           id="task-assignee"
-          class="border-surface-200 dark:border-surface-700 dark:bg-surface-800 rounded-lg border bg-white px-2 py-2 text-sm"
-          (change)="assigneeId.set(assigneeSelect.value)"
+          class="flex-1"
+          [class]="controlClass"
+          (change)="changeAssignee(assigneeSelect)"
         >
-          <option value="" [selected]="assigneeId() === ''">Unassigned</option>
+          <option value="" [selected]="!task().assigneeId">Unassigned</option>
           @for (member of members(); track member.userId) {
             <option
               [value]="member.userId"
-              [selected]="assigneeId() === member.userId"
+              [selected]="task().assigneeId === member.userId"
             >
               {{ member.name }}
             </option>
@@ -112,18 +118,60 @@
         </select>
       </div>
 
-      <button
-        type="button"
-        class="bg-primary-500 hover:bg-primary-600 self-start rounded-lg px-5 py-2 text-sm font-medium text-white transition-colors disabled:cursor-not-allowed disabled:opacity-60"
-        [disabled]="!canSave()"
-        (click)="save()"
+      <label
+        for="task-due"
+        class="text-surface-500 dark:text-surface-400 flex items-center gap-2 text-sm"
       >
-        @if (isSaving()) {
-          <i class="pi pi-spinner pi-spin mr-1 text-sm"></i>
+        <i class="pi pi-calendar text-xs"></i>
+        Due date
+      </label>
+      <div class="flex items-center gap-2">
+        <input
+          #dueInput
+          id="task-due"
+          type="date"
+          class="flex-1"
+          [class]="controlClass"
+          [value]="task().dueDate ?? ''"
+          (change)="changeDueDate(dueInput)"
+        />
+        @if (task().dueDate) {
+          <button
+            type="button"
+            class="text-surface-400 hover:text-surface-700 dark:hover:text-surface-200 hover:bg-surface-100/80 dark:hover:bg-surface-800/60 flex size-7 items-center justify-center rounded-lg"
+            (click)="clearDueDate(dueInput)"
+          >
+            <i class="pi pi-times text-xs"></i>
+            <span class="sr-only">Clear due date</span>
+          </button>
         }
-        Save
-      </button>
-    </section>
+      </div>
+    </div>
+
+    <div class="flex flex-col gap-1.5">
+      <label
+        for="task-description"
+        class="text-surface-500 dark:text-surface-400 text-sm"
+      >
+        Description
+      </label>
+      <textarea
+        id="task-description"
+        formControlName="description"
+        rows="4"
+        maxlength="10000"
+        placeholder="Add a description…"
+        class="field-sizing-content max-h-80 min-h-28 w-full resize-none"
+        [class]="controlClass"
+      ></textarea>
+    </div>
+
+    <p class="text-surface-400 dark:text-surface-500 text-xs">
+      Created {{ task().createdAt | date: 'MMM d, y, HH:mm' }}
+      @if (task().completedAt) {
+        · Completed {{ task().completedAt | date: 'MMM d, y, HH:mm' }}
+      }
+    </p>
 
     <section class="border-surface-200 dark:border-surface-700 border-t pt-5">
       <app-task-comments

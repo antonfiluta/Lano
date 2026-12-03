@@ -7,3 +7,14 @@ export const toLocalDateString = (date: Date = new Date()): string => {
 
 export const addDays = (date: Date, days: number): Date =>
   new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+
+export const parseIsoDate = (iso: string): Date => {
+  const [year, month, day] = iso.split('-').map(Number);
+  return new Date(year, month - 1, day);
+};
+
+export const formatShortDate = (iso: string): string =>
+  parseIsoDate(iso).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+  });

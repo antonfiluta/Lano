@@ -19,7 +19,9 @@ export class BoardLayout {
   private boardStore = inject(BoardStore);
 
   protected board = computed(() =>
-    this.boardStore.boards().find((board) => board.id === this.boardId()),
+    this.boardStore
+      .orderedBoards()
+      .find((board) => board.id === this.boardId()),
   );
 
   constructor() {

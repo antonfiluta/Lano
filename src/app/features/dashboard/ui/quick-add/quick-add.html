@@ -1,0 +1,61 @@
+<div class="flex flex-wrap items-center gap-2">
+  @if (boards().length > 0) {
+    <form
+      class="flex min-w-0 flex-1 flex-wrap items-center gap-2"
+      (submit)="addTask($event)"
+    >
+      <input
+        #titleInput
+        type="text"
+        maxlength="255"
+        aria-label="New task title"
+        placeholder="Quick add a task…"
+        class="border-surface-200/70 bg-surface-100/40 focus:border-primary-400 focus:ring-primary-400/20 dark:border-surface-700/60 dark:bg-surface-800/50 dark:focus:border-primary-500 text-surface-700 placeholder:text-surface-400 dark:text-surface-200 min-w-48 flex-1 rounded-lg border px-3 py-2 text-sm transition-all focus:ring-2 focus:outline-none"
+        [value]="title()"
+        (input)="title.set(titleInput.value)"
+      />
+
+      <select
+        #boardSelect
+        aria-label="Board for the new task"
+        class="border-surface-200/70 bg-surface-100/40 focus:ring-primary-400/20 dark:border-surface-700/60 dark:bg-surface-800/50 text-surface-700 dark:text-surface-200 max-w-48 rounded-lg border px-2 py-2 text-sm focus:ring-2 focus:outline-none"
+        (change)="selectBoard(boardSelect.value)"
+      >
+        @for (board of boards(); track board.id) {
+          <option
+            [value]="board.id"
+            [selected]="board.id === selectedBoardId()"
+          >
+            {{ board.title }}
+          </option>
+        }
+      </select>
+
+      <button
+        type="submit"
+        class="bg-primary-500 hover:bg-primary-600 dark:bg-primary-600 dark:hover:bg-primary-500 flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium text-white transition-colors disabled:cursor-not-allowed disabled:opacity-60"
+        [disabled]="isSaving() || !title().trim()"
+      >
+        @if (isSaving()) {
+          <i class="pi pi-spinner pi-spin text-xs"></i>
+        } @else {
+          <i class="pi pi-plus text-xs"></i>
+        }
+        Add task
+      </button>
+    </form>
+  } @else {
+    <p class="text-surface-500 dark:text-surface-400 flex-1 text-sm">
+      Create your first board to start adding tasks.
+    </p>
+  }
+
+  <button
+    type="button"
+    class="border-surface-200 dark:border-surface-700 text-surface-600 dark:text-surface-300 hover:bg-surface-100/80 dark:hover:bg-surface-800/60 flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium transition-colors"
+    (click)="addBoard()"
+  >
+    <i class="pi pi-objects-column text-xs"></i>
+    New board
+  </button>
+</div>

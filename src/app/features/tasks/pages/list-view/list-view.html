@@ -31,7 +31,7 @@
         >
           Priority <i [class]="'pi text-[10px] ' + sortIcon('priority')"></i>
         </button>
-        <span></span>
+        <span>Assignee</span>
         <button
           type="button"
           class="flex items-center gap-1 text-left uppercase"
@@ -67,15 +67,26 @@
 
             <button
               type="button"
-              class="min-w-0 text-left"
+              class="min-w-0 cursor-pointer text-left"
               (click)="openTask(task)"
             >
-              <span
-                class="text-surface-800 dark:text-surface-100 block truncate text-sm font-semibold"
-                [class.line-through]="task.status === 'completed'"
-                [class.opacity-60]="task.status === 'completed'"
-              >
-                {{ task.title || 'New Task' }}
+              <span class="flex items-center gap-2">
+                <span
+                  class="text-surface-800 dark:text-surface-100 truncate text-sm font-semibold"
+                  [class.line-through]="task.status === 'completed'"
+                  [class.opacity-60]="task.status === 'completed'"
+                >
+                  {{ task.title }}
+                </span>
+                @if (task.commentCount > 0) {
+                  <span
+                    class="text-surface-400 dark:text-surface-500 flex shrink-0 items-center gap-1 text-[10px] tabular-nums"
+                    [title]="task.commentCount + ' comments'"
+                  >
+                    <i class="pi pi-comment text-[10px]!"></i>
+                    {{ task.commentCount }}
+                  </span>
+                }
               </span>
               @if (task.description) {
                 <span
@@ -112,15 +123,34 @@
               {{ task.priority }}
             </span>
 
-            @if (task.assigneeId) {
-              <div
-                class="bg-primary-50 text-primary-600 dark:bg-primary-900/20 dark:text-primary-400 flex size-6 items-center justify-center rounded-full text-[10px] font-bold"
+            <div class="flex min-w-0 items-center gap-1.5">
+              @if (task.assigneeId) {
+                <div
+                  class="bg-primary-50 text-primary-600 dark:bg-primary-900/20 dark:text-primary-400 flex size-5 shrink-0 items-center justify-center rounded-full text-[9px] font-bold"
+                >
+                  {{ initialsOf(task.assigneeId) }}
+                </div>
+              }
+              <select
+                #assigneeSelect
+                [attr.aria-label]="'Assignee of ' + task.title"
+                class="dark:bg-surface-800 min-w-0 flex-1 truncate rounded-md border-0 bg-transparent py-0.5 text-xs"
+                [class.text-surface-400]="!task.assigneeId"
+                (change)="changeAssignee(task, assigneeSelect)"
               >
-                {{ initialsOf(task.assigneeId) }}
-              </div>
-            } @else {
-              <span></span>
-            }
+                <option value="" [selected]="!task.assigneeId">
+                  Unassigned
+                </option>
+                @for (member of members(); track member.userId) {
+                  <option
+                    [value]="member.userId"
+                    [selected]="task.assigneeId === member.userId"
+                  >
+                    {{ member.name }}
+                  </option>
+                }
+              </select>
+            </div>
 
             @if (task.dueDate) {
               <span
@@ -133,21 +163,36 @@
               <span></span>
             }
 
-            <button
-              type="button"
-              class="text-surface-400 flex size-7 items-center justify-center rounded-lg opacity-0 transition-opacity group-hover:opacity-100 hover:bg-red-50 hover:text-red-500 focus:opacity-100 dark:hover:bg-red-900/20"
-              (click)="deleteTask(task.id)"
+            <div
+              class="flex items-center justify-end gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100"
             >
-              <i class="pi pi-trash text-xs"></i>
-              <span class="sr-only">Delete {{ task.title }}</span>
-            </button>
+              <button
+                type="button"
+                title="Hide task"
+                class="text-surface-400 hover:text-surface-700 dark:hover:text-surface-200 disabled:text-surface-400 disabled:dark:hover:text-surface-400 flex size-7 items-center justify-center rounded-lg disabled:opacity-55"
+                (click)="hideTask(task)"
+                [disabled]="!canHide(task)"
+              >
+                <i class="pi pi-eye-slash text-xs"></i>
+                <span class="sr-only">Hide {{ task.title }}</span>
+              </button>
+
+              <button
+                type="button"
+                class="text-surface-400 flex size-7 items-center justify-center rounded-lg hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-900/20"
+                (click)="deleteTask(task.id)"
+              >
+                <i class="pi pi-trash text-xs"></i>
+                <span class="sr-only">Delete {{ task.title }}</span>
+              </button>
+            </div>
           </div>
         } @empty {
           <div
             class="border-surface-200/60 dark:border-surface-700/30 text-surface-400 flex flex-col items-center gap-1 rounded-xl border border-dashed py-10 text-sm"
           >
             <i class="pi pi-inbox text-lg"></i>
-            No tasks to show
+            {{ isFiltered() ? 'No matching tasks' : 'No tasks to show' }}
           </div>
         }
       </div>

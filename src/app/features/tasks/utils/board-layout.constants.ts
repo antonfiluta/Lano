@@ -16,6 +16,11 @@ export const BOARD_VIEWS = [
     route: 'calendar',
     icon: 'calendar-clock',
   },
+  {
+    name: 'Hidden',
+    route: 'hidden',
+    icon: 'eye-slash',
+  },
 ];
 
 export const ICON_OPTIONS = [

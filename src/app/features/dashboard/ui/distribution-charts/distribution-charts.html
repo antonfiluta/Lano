@@ -1,0 +1,49 @@
+<div class="grid gap-6 sm:grid-cols-2">
+  <section>
+    <h2
+      class="text-surface-700 dark:text-surface-200 mb-3 text-sm font-semibold"
+    >
+      By status
+    </h2>
+    @if (insights()) {
+      @if (statusTotal() > 0) {
+        <div class="h-56">
+          <p-chart
+            type="doughnut"
+            [data]="statusData()"
+            [options]="statusOptions()"
+            class="block h-full"
+          />
+        </div>
+      } @else {
+        <p class="text-surface-400 py-16 text-center text-sm">No tasks yet</p>
+      }
+    } @else {
+      <p-skeleton height="14rem" />
+    }
+  </section>
+
+  <section>
+    <h2
+      class="text-surface-700 dark:text-surface-200 mb-3 text-sm font-semibold"
+    >
+      Open tasks by priority
+    </h2>
+    @if (insights()) {
+      @if (priorityTotal() > 0) {
+        <div class="h-56">
+          <p-chart
+            type="bar"
+            [data]="priorityData()"
+            [options]="priorityOptions()"
+            class="block h-full"
+          />
+        </div>
+      } @else {
+        <p class="text-surface-400 py-16 text-center text-sm">No open tasks</p>
+      }
+    } @else {
+      <p-skeleton height="14rem" />
+    }
+  </section>
+</div>

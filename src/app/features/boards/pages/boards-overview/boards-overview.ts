@@ -7,11 +7,19 @@ import { STAT_CARDS } from '@features/boards/utils/board.constants';
 import { SkeletonModule } from 'primeng/skeleton';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { BoardViewModel } from '@features/boards/models/board.models';
+import { FavoriteButton } from '@shared/ui/favorite-button/favorite-button';
 
 @Component({
   selector: 'app-board-page',
   standalone: true,
-  imports: [CommonModule, RouterLink, SkeletonModule, ReactiveFormsModule],
+  imports: [
+    CommonModule,
+    RouterLink,
+    SkeletonModule,
+    ReactiveFormsModule,
+    FavoriteButton,
+  ],
   templateUrl: './boards-overview.html',
   styleUrls: ['./boards-overview.css'],
 })
@@ -29,6 +37,10 @@ export class BoardsOverview implements OnInit {
 
   protected addBoard(): void {
     this.boardStore.addBoard();
+  }
+
+  protected toggleFavorite(board: BoardViewModel): void {
+    void this.boardStore.setFavorite(board.id, !board.isFavorite);
   }
 
   ngOnInit(): void {

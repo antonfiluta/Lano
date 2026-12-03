@@ -26,8 +26,10 @@ export class KanbanView implements OnInit {
   private notify = inject(NotificationsService);
   private membersStore = inject(MembersStore);
 
+  protected readonly isFiltered = this.taskStore.isFiltered;
+
   ngOnInit(): void {
-    void this.membersStore.load(this.boardId()); // names for the avatars and the assignee list
+    void this.membersStore.load(this.boardId());
   }
 
   protected initialsOf(userId: string | null): string {
@@ -41,6 +43,20 @@ export class KanbanView implements OnInit {
   protected canReorder = this.taskStore.canReorder;
   protected cols = KANBAN_COLS;
   protected dropListIds = KANBAN_COLS.map((col) => col.type);
+
+  protected canHide(task: Task): boolean {
+    return task.status !== 'in-progress';
+  }
+
+  protected async hideTask(task: Task): Promise<void> {
+    if (!this.canHide(task)) return;
+
+    if (await this.taskStore.setHidden(task.id, true)) {
+      this.notify.info({
+        detail: 'Task hidden. You can find it in the "Hidden" tab.',
+      });
+    }
+  }
 
   protected onDrop(event: CdkDragDrop<Task[]>): void {
     if (!this.canReorder()) {
