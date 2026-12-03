@@ -1,0 +1,156 @@
+<p-dialog
+  header="Add sleep note"
+  appendTo="body"
+  [(visible)]="open"
+  [modal]="true"
+  [draggable]="false"
+  [dismissableMask]="true"
+  [style]="{ width: '28rem', maxWidth: '95vw' }"
+  (onShow)="reset()"
+>
+  <form class="flex flex-col gap-4" (submit)="submit($event)">
+    <div role="group" aria-label="Kind of sleep" class="flex gap-2">
+      @for (item of kinds; track item.value) {
+        <button
+          type="button"
+          class="flex flex-1 items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-colors"
+          [class]="
+            kind() === item.value
+              ? 'border-primary-400 bg-primary-500/10 text-primary-600 dark:text-primary-300'
+              : 'border-surface-200 dark:border-surface-700 text-surface-600 dark:text-surface-300 hover:bg-surface-100/80 dark:hover:bg-surface-800/60'
+          "
+          [attr.aria-pressed]="kind() === item.value"
+          (click)="setKind(item.value)"
+        >
+          <i class="pi text-xs" [class]="item.icon"></i>
+          {{ item.label }}
+        </button>
+      }
+    </div>
+
+    <div class="flex flex-col gap-1.5">
+      <label
+        for="sleep-date"
+        class="text-surface-600 dark:text-surface-300 text-xs font-medium"
+      >
+        Date you went to sleep
+      </label>
+      <input
+        #dateInput
+        id="sleep-date"
+        type="date"
+        [class]="fieldClass"
+        [value]="date()"
+        (input)="date.set(dateInput.value)"
+      />
+    </div>
+
+    <div class="grid grid-cols-2 gap-3">
+      <div class="flex flex-col gap-1.5">
+        <label
+          for="sleep-bed"
+          class="text-surface-600 dark:text-surface-300 text-xs font-medium"
+        >
+          Fell asleep
+        </label>
+        <input
+          #bedInput
+          id="sleep-bed"
+          type="time"
+          [class]="fieldClass"
+          [value]="bedtime()"
+          (input)="bedtime.set(bedInput.value)"
+        />
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label
+          for="sleep-wake"
+          class="text-surface-600 dark:text-surface-300 text-xs font-medium"
+        >
+          Woke up
+        </label>
+        <input
+          #wakeInput
+          id="sleep-wake"
+          type="time"
+          [class]="fieldClass"
+          [value]="wake()"
+          (input)="wake.set(wakeInput.value)"
+        />
+      </div>
+    </div>
+
+    <p
+      class="text-xs tabular-nums"
+      [class]="
+        isValid()
+          ? 'text-surface-500 dark:text-surface-400'
+          : 'text-red-500 dark:text-red-400'
+      "
+    >
+      @if (isValid()) {
+        Duration: {{ durationLabel() }}
+      } @else {
+        The sleep must last from 10 minutes to 16 hours.
+      }
+    </p>
+
+    <div class="flex flex-col gap-1.5">
+      <span
+        id="sleep-quality-label"
+        class="text-surface-600 dark:text-surface-300 text-xs font-medium"
+      >
+        How did you sleep?
+      </span>
+      <div
+        role="group"
+        aria-labelledby="sleep-quality-label"
+        class="flex gap-1"
+      >
+        @for (value of qualities; track value) {
+          <button
+            type="button"
+            class="flex size-9 items-center justify-center rounded-lg transition-colors"
+            [class]="
+              value <= quality()
+                ? 'text-primary-500'
+                : 'text-surface-300 dark:text-surface-600 hover:text-surface-500'
+            "
+            [attr.aria-pressed]="value === quality()"
+            (click)="quality.set(value)"
+          >
+            <i class="pi pi-star-fill"></i>
+            <span class="sr-only">{{ value }} of 5</span>
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="flex flex-col gap-1.5">
+      <label
+        for="sleep-note"
+        class="text-surface-600 dark:text-surface-300 text-xs font-medium"
+      >
+        Note <span class="text-surface-400 font-normal">(optional)</span>
+      </label>
+      <textarea
+        #noteInput
+        id="sleep-note"
+        rows="2"
+        maxlength="500"
+        [class]="fieldClass"
+        [value]="note()"
+        (input)="note.set(noteInput.value)"
+      ></textarea>
+    </div>
+
+    <div class="flex justify-end gap-2">
+      <button type="button" [class]="secondaryButton" (click)="open.set(false)">
+        Cancel
+      </button>
+      <button type="submit" [class]="primaryButton" [disabled]="!isValid()">
+        Add note
+      </button>
+    </div>
+  </form>
+</p-dialog>

@@ -1,0 +1,48 @@
+<h2 class="text-surface-700 dark:text-surface-200 text-sm font-semibold">
+  Sleep goals
+</h2>
+<p class="text-surface-500 dark:text-surface-400 mb-4 text-xs">
+  Compared with the average of the shown month
+</p>
+
+<div class="flex flex-col gap-4">
+  @for (item of items(); track item.key) {
+    <div class="flex flex-col gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <label
+          class="text-surface-600 dark:text-surface-300 flex items-center gap-2 text-xs font-medium"
+          [for]="'goal-' + item.key"
+        >
+          <i class="pi text-xs" [class]="item.icon"></i>
+          {{ item.label }}
+        </label>
+        <input
+          #field
+          class="max-w-28"
+          [id]="'goal-' + item.key"
+          [type]="item.inputType"
+          [class]="fieldClass"
+          [attr.step]="item.step"
+          [value]="item.goalValue"
+          (change)="setGoal(item.key, field.value)"
+        />
+      </div>
+
+      <div class="flex items-center justify-between gap-2 text-xs">
+        <span class="text-surface-500 dark:text-surface-400 tabular-nums">
+          Average: {{ item.actual ?? '—' }}
+        </span>
+        <span
+          class="rounded-md px-1.5 py-0.5 text-[10px] font-medium"
+          [class]="statusChip[item.status]"
+        >
+          {{ item.diff }}
+        </span>
+      </div>
+    </div>
+  }
+</div>
+
+<p class="text-surface-400 dark:text-surface-500 mt-4 text-xs">
+  Test UI: the goals are not saved yet.
+</p>

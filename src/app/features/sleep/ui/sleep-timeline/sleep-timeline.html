@@ -1,0 +1,155 @@
+<header
+  class="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2"
+>
+  <h2 class="text-surface-700 dark:text-surface-200 text-sm font-semibold">
+    Sleep timeline
+  </h2>
+
+  <ul
+    class="text-surface-500 dark:text-surface-400 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs"
+  >
+    <li class="flex items-center gap-1.5">
+      <span class="h-2 w-4 rounded-full bg-indigo-500"></span>
+      Night
+    </li>
+    <li class="flex items-center gap-1.5">
+      <span class="h-2 w-4 rounded-full bg-amber-400"></span>
+      Daytime
+    </li>
+    <li class="flex items-center gap-1.5">
+      <span class="h-3 w-0.5 bg-rose-500"></span>
+      Now
+    </li>
+    <li class="flex items-center gap-1.5">
+      <span class="border-primary-500 h-3 border-l-2 border-dashed"></span>
+      Avg. bedtime
+    </li>
+    <li class="flex items-center gap-1.5">
+      <span class="h-3 border-l-2 border-dashed border-amber-500"></span>
+      Avg. wake up
+    </li>
+  </ul>
+</header>
+
+<div class="overflow-x-auto">
+  <div class="relative min-w-176 pl-16">
+    <!-- hours -->
+    <div class="relative h-5" aria-hidden="true">
+      @for (tick of ticks; track tick.left) {
+        <span
+          class="text-surface-400 dark:text-surface-500 absolute top-0 text-[10px] tabular-nums"
+          [class]="tick.shift"
+          [style.left.%]="tick.left"
+        >
+          {{ tick.label }}
+        </span>
+      }
+    </div>
+
+    <div class="relative">
+      <!-- vertical hour lines, the center one is midnight -->
+      <div class="pointer-events-none absolute inset-0" aria-hidden="true">
+        @for (tick of ticks; track tick.left) {
+          <span
+            class="absolute inset-y-0 w-px"
+            [class]="
+              tick.isMidnight
+                ? 'bg-surface-300 dark:bg-surface-600'
+                : 'bg-surface-200/70 dark:bg-surface-800'
+            "
+            [style.left.%]="tick.left"
+          ></span>
+        }
+      </div>
+
+      @for (row of rows(); track row.key) {
+        <div
+          class="border-surface-200/40 dark:border-surface-800/40 relative h-7 border-b"
+          [class.bg-primary-500/5]="row.isToday"
+        >
+          <span
+            class="absolute top-0 -left-16 flex h-full w-14 items-center justify-end gap-1.5 pr-2 text-xs tabular-nums"
+            [class]="
+              row.isToday
+                ? 'text-primary-600 dark:text-primary-400 font-semibold'
+                : 'text-surface-500 dark:text-surface-400'
+            "
+          >
+            <span
+              class="text-[10px] uppercase"
+              [class.opacity-60]="!row.isWeekend"
+            >
+              {{ row.weekday }}
+            </span>
+            {{ row.day }}
+          </span>
+
+          @for (segment of row.segments; track segment.id) {
+            <div
+              role="img"
+              class="absolute top-1.5 h-4 rounded-full shadow-sm"
+              [class]="kindClass[segment.kind]"
+              [style.left.%]="segment.leftPct"
+              [style.width.%]="segment.widthPct"
+              [title]="segment.title"
+              [attr.aria-label]="segment.title"
+            ></div>
+          }
+
+          @if (row.nowPct !== null) {
+            <span
+              class="absolute inset-y-0 z-10 w-0.5 bg-rose-500"
+              [style.left.%]="row.nowPct"
+              title="Now"
+            >
+              <span
+                class="absolute top-0 -left-0.75 size-2 rounded-full bg-rose-500"
+              ></span>
+            </span>
+          }
+        </div>
+      }
+
+      <!-- the two average lines, from the top to the bottom -->
+      @if (bedLeft() !== null && wakeLeft() !== null) {
+        <div
+          class="pointer-events-none absolute inset-0 z-20"
+          aria-hidden="true"
+        >
+          <span
+            class="border-primary-500 absolute inset-y-0 border-l-2 border-dashed"
+            [style.left.%]="bedLeft()"
+          ></span>
+          <span
+            class="absolute inset-y-0 border-l-2 border-dashed border-amber-500"
+            [style.left.%]="wakeLeft()"
+          ></span>
+        </div>
+      }
+    </div>
+
+    <!-- labels of the average lines -->
+    <div class="relative h-7">
+      @if (bedLeft() !== null && wakeLeft() !== null) {
+        <span
+          class="bg-primary-500/10 text-primary-600 dark:text-primary-300 absolute top-1.5 -translate-x-1/2 rounded-md px-1.5 py-0.5 text-[10px] font-medium whitespace-nowrap tabular-nums"
+          [style.left.%]="bedLeft()"
+        >
+          Ø bed {{ bedLabel() }}
+        </span>
+        <span
+          class="absolute top-1.5 -translate-x-1/2 rounded-md bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium whitespace-nowrap text-amber-600 tabular-nums dark:text-amber-400"
+          [style.left.%]="wakeLeft()"
+        >
+          Ø wake {{ wakeLabel() }}
+        </span>
+      }
+    </div>
+  </div>
+</div>
+
+@if (!hasData()) {
+  <p class="text-surface-400 py-6 text-center text-sm">
+    No sleep notes in this month.
+  </p>
+}
