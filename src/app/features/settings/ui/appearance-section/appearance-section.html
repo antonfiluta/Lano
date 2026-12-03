@@ -1,0 +1,71 @@
+<h2 class="text-surface-800 dark:text-surface-100 text-base font-semibold">
+  Appearance
+</h2>
+<p class="text-surface-500 dark:text-surface-400 mb-5 text-sm">
+  Saved on this device. Other devices keep their own look.
+</p>
+
+<div class="flex flex-col gap-5">
+  <div class="flex flex-col gap-2">
+    <span class="text-surface-600 dark:text-surface-300 text-xs font-medium"
+      >Mode</span
+    >
+    <div role="group" aria-label="Color mode" class="flex flex-wrap gap-2">
+      @for (mode of modes; track mode.value) {
+        <button
+          type="button"
+          class="flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition-colors"
+          [class]="
+            store.mode() === mode.value
+              ? 'border-primary-400 bg-primary-500/10 text-primary-600 dark:text-primary-300'
+              : 'border-surface-200 dark:border-surface-700 text-surface-600 dark:text-surface-300 hover:bg-surface-100/80 dark:hover:bg-surface-800/60'
+          "
+          [attr.aria-pressed]="store.mode() === mode.value"
+          (click)="store.setMode(mode.value)"
+        >
+          <i class="pi text-xs" [class]="mode.icon"></i>
+          {{ mode.label }}
+        </button>
+      }
+    </div>
+  </div>
+
+  <div class="flex flex-col gap-2">
+    <span class="text-surface-600 dark:text-surface-300 text-xs font-medium"
+      >Primary color</span
+    >
+    <div class="flex flex-wrap gap-2.5 p-1">
+      @for (color of primaryColors; track color) {
+        <app-color-button
+          [title]="color"
+          [isPicked]="color === store.primary()"
+          [backgroundColor]="'var(--p-' + color + '-500)'"
+          (setColor)="store.setPrimary(color)"
+        />
+      }
+    </div>
+  </div>
+
+  <div class="flex flex-col gap-2">
+    <span class="text-surface-600 dark:text-surface-300 text-xs font-medium"
+      >Surface color</span
+    >
+    <div class="flex flex-wrap gap-2.5 p-1">
+      @for (color of surfaceColors; track color) {
+        <app-color-button
+          [title]="color"
+          [isPicked]="color === store.surface()"
+          [backgroundColor]="surfacePalettes[color][500]"
+          (setColor)="store.setSurface(color)"
+        />
+      }
+    </div>
+  </div>
+
+  <div>
+    <button type="button" [class]="secondaryButton" (click)="reset()">
+      <i class="pi pi-undo text-xs"></i>
+      Reset to default
+    </button>
+  </div>
+</div>

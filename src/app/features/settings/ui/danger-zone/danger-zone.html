@@ -1,0 +1,100 @@
+<h2 class="text-base font-semibold text-red-600 dark:text-red-400">
+  Danger zone
+</h2>
+
+<div class="mt-3 flex flex-wrap items-center justify-between gap-3">
+  <div class="max-w-md">
+    <h3 class="text-surface-700 dark:text-surface-200 text-sm font-semibold">
+      Delete account
+    </h3>
+    <p class="text-surface-500 dark:text-surface-400 text-xs">
+      You leave all boards and lose access to your account. Boards where you are
+      the only member move to trash.
+    </p>
+  </div>
+  <button type="button" [class]="dangerButton" (click)="open.set(true)">
+    <i class="pi pi-trash text-xs"></i>
+    Delete account
+  </button>
+</div>
+
+<p-dialog
+  header="Delete account"
+  appendTo="body"
+  [(visible)]="open"
+  [modal]="true"
+  [draggable]="false"
+  [dismissableMask]="!isDeleting()"
+  [style]="{ width: '28rem', maxWidth: '95vw' }"
+  (onHide)="reset()"
+>
+  <form class="flex flex-col gap-4" (submit)="confirmDelete($event)">
+    <ul
+      class="text-surface-600 dark:text-surface-300 list-disc space-y-1 pl-5 text-sm"
+    >
+      <li>
+        You will be removed from every board, and your tasks there become
+        unassigned.
+      </li>
+      <li>Boards where you are the only member move to trash.</li>
+      <li>You will be signed out on all devices.</li>
+    </ul>
+
+    @if (blockingBoards().length > 0) {
+      <div
+        role="alert"
+        class="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-900/20 dark:text-red-300"
+      >
+        <p class="font-medium">You still own boards with other members:</p>
+        <ul class="mt-1 list-disc pl-5">
+          @for (title of blockingBoards(); track title) {
+            <li>{{ title }}</li>
+          }
+        </ul>
+        <p class="mt-2">
+          Transfer ownership of them, or remove their members, and try again.
+        </p>
+      </div>
+    }
+
+    <div class="flex flex-col gap-1.5">
+      <label
+        for="delete-password"
+        class="text-surface-600 dark:text-surface-300 text-xs font-medium"
+      >
+        Enter your password to confirm
+      </label>
+      <input
+        #passwordInput
+        id="delete-password"
+        type="password"
+        autocomplete="current-password"
+        maxlength="128"
+        [class]="fieldClass"
+        [value]="password()"
+        (input)="password.set(passwordInput.value)"
+      />
+    </div>
+
+    <div class="flex justify-end gap-2">
+      <button
+        type="button"
+        [class]="secondaryButton"
+        [disabled]="isDeleting()"
+        (click)="open.set(false)"
+      >
+        Cancel
+      </button>
+      <button
+        type="submit"
+        [class]="dangerButton"
+        [disabled]="!password() || isDeleting()"
+      >
+        @if (isDeleting()) {
+          <i class="pi pi-spinner pi-spin text-xs"></i>
+        }
+        Delete my account
+      </button>
+    </div>
+  </form>
+</p-dialog>

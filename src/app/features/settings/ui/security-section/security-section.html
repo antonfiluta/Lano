@@ -1,0 +1,123 @@
+<h2 class="text-surface-800 dark:text-surface-100 text-base font-semibold">
+  Security
+</h2>
+<p class="text-surface-500 dark:text-surface-400 mb-5 text-sm">
+  Change your password and control where you are signed in
+</p>
+
+<form
+  class="flex flex-col gap-4"
+  [formGroup]="form"
+  (ngSubmit)="changePassword()"
+>
+  <div class="flex flex-col gap-1.5">
+    <label
+      for="current-password"
+      class="text-surface-600 dark:text-surface-300 text-xs font-medium"
+    >
+      Current password
+    </label>
+    <input
+      id="current-password"
+      formControlName="currentPassword"
+      autocomplete="current-password"
+      maxlength="128"
+      [type]="showPasswords() ? 'text' : 'password'"
+      [class]="fieldClass"
+    />
+  </div>
+
+  <div class="flex flex-col gap-1.5">
+    <label
+      for="new-password"
+      class="text-surface-600 dark:text-surface-300 text-xs font-medium"
+    >
+      New password
+    </label>
+    <input
+      id="new-password"
+      formControlName="newPassword"
+      autocomplete="new-password"
+      maxlength="128"
+      [type]="showPasswords() ? 'text' : 'password'"
+      [class]="fieldClass"
+    />
+    <p
+      class="text-xs"
+      [class]="
+        form.controls.newPassword.touched && form.controls.newPassword.invalid
+          ? 'text-red-500 dark:text-red-400'
+          : 'text-surface-400 dark:text-surface-500'
+      "
+    >
+      At least 8 characters
+    </p>
+  </div>
+
+  <div class="flex flex-col gap-1.5">
+    <label
+      for="confirm-password"
+      class="text-surface-600 dark:text-surface-300 text-xs font-medium"
+    >
+      Repeat the new password
+    </label>
+    <input
+      id="confirm-password"
+      formControlName="confirmPassword"
+      autocomplete="new-password"
+      maxlength="128"
+      [type]="showPasswords() ? 'text' : 'password'"
+      [class]="fieldClass"
+    />
+    @if (form.hasError('mismatch') && form.controls.confirmPassword.dirty) {
+      <p class="text-xs text-red-500 dark:text-red-400">
+        The passwords do not match
+      </p>
+    }
+  </div>
+
+  <label
+    class="text-surface-500 dark:text-surface-400 flex w-fit items-center gap-2 text-sm"
+  >
+    <input
+      #showToggle
+      type="checkbox"
+      class="accent-primary-500"
+      [checked]="showPasswords()"
+      (change)="showPasswords.set(showToggle.checked)"
+    />
+    Show passwords
+  </label>
+
+  <div>
+    <button
+      type="submit"
+      [class]="primaryButton"
+      [disabled]="form.invalid || isSaving()"
+    >
+      @if (isSaving()) {
+        <i class="pi pi-spinner pi-spin text-xs"></i>
+      }
+      Change password
+    </button>
+  </div>
+</form>
+
+<div class="bg-surface-200 dark:bg-surface-700/80 my-6 h-px"></div>
+
+<div class="flex flex-wrap items-center justify-between gap-3">
+  <div>
+    <h3 class="text-surface-700 dark:text-surface-200 text-sm font-semibold">
+      Sign out everywhere
+    </h3>
+    <p class="text-surface-500 dark:text-surface-400 text-xs">
+      End every session of your account, also on devices you no longer use.
+    </p>
+  </div>
+  <button type="button" [class]="secondaryButton" (click)="confirmLogoutAll()">
+    <i class="pi pi-sign-out text-xs"></i>
+    Sign out everywhere
+  </button>
+</div>
+
+<p-confirmdialog appendTo="body" />

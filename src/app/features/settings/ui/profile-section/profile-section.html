@@ -1,0 +1,109 @@
+<h2 class="text-surface-800 dark:text-surface-100 text-base font-semibold">
+  Profile
+</h2>
+<p class="text-surface-500 dark:text-surface-400 mb-5 text-sm">
+  How you appear to other members of your boards
+</p>
+
+@if (user(); as current) {
+  <div class="mb-6 flex items-center gap-4">
+    <div
+      class="bg-primary-100 text-primary-600 dark:bg-primary-800 dark:text-primary-200 flex size-16 shrink-0 items-center justify-center rounded-full text-xl font-bold"
+    >
+      {{ initials() }}
+    </div>
+    <div class="min-w-0">
+      <p class="text-surface-800 dark:text-surface-100 truncate font-semibold">
+        {{ current.name }}
+      </p>
+      <p class="text-surface-500 dark:text-surface-400 truncate text-sm">
+        {{ current.email }}
+      </p>
+      <p class="text-surface-400 dark:text-surface-500 text-xs">
+        Member since {{ current.createdAt | date: 'MMM d, y' }}
+      </p>
+    </div>
+  </div>
+}
+
+<form class="flex flex-col gap-4" [formGroup]="form" (ngSubmit)="save()">
+  <div class="flex flex-col gap-1.5">
+    <label
+      for="profile-name"
+      class="text-surface-600 dark:text-surface-300 text-xs font-medium"
+    >
+      Full name
+    </label>
+    <input
+      id="profile-name"
+      type="text"
+      formControlName="name"
+      maxlength="255"
+      autocomplete="name"
+      [class]="fieldClass"
+    />
+    @if (form.controls.name.touched && form.controls.name.invalid) {
+      <p class="text-xs text-red-500 dark:text-red-400">
+        Name must be at least 2 characters
+      </p>
+    }
+  </div>
+
+  <div class="flex flex-col gap-1.5">
+    <label
+      for="profile-occupation"
+      class="text-surface-600 dark:text-surface-300 text-xs font-medium"
+    >
+      Occupation <span class="text-surface-400 font-normal">(optional)</span>
+    </label>
+    <input
+      id="profile-occupation"
+      type="text"
+      formControlName="occupation"
+      maxlength="255"
+      placeholder="Product manager"
+      autocomplete="organization-title"
+      [class]="fieldClass"
+    />
+  </div>
+
+  <div class="flex flex-col gap-1.5">
+    <label
+      for="profile-email"
+      class="text-surface-600 dark:text-surface-300 text-xs font-medium"
+    >
+      Email
+    </label>
+    <input
+      id="profile-email"
+      type="email"
+      disabled
+      [class]="fieldClass"
+      [value]="user()?.email ?? ''"
+    />
+    <p class="text-surface-400 dark:text-surface-500 text-xs">
+      Changing the email is not available yet.
+    </p>
+  </div>
+
+  <div class="flex items-center gap-2">
+    <button
+      type="submit"
+      [class]="primaryButton"
+      [disabled]="form.invalid || !form.dirty || isSaving()"
+    >
+      @if (isSaving()) {
+        <i class="pi pi-spinner pi-spin text-xs"></i>
+      }
+      Save changes
+    </button>
+    <button
+      type="button"
+      [class]="secondaryButton"
+      [disabled]="!form.dirty || isSaving()"
+      (click)="resetForm()"
+    >
+      Reset
+    </button>
+  </div>
+</form>
