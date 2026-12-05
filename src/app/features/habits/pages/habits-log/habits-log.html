@@ -1,1 +1,134 @@
-<p>habits-log works!</p>
+<div class="flex flex-col gap-5">
+  <header>
+    <h1 class="text-surface-800 dark:text-surface-100 text-2xl font-bold">
+      Hobbies
+    </h1>
+    <p class="text-surface-500 dark:text-surface-400 text-sm">
+      Every cell holds some time. The cells fill from left to right.
+    </p>
+  </header>
+
+  <section
+    class="flex flex-wrap items-center gap-x-5 gap-y-3"
+    aria-label="Term and grid"
+  >
+    <div role="group" aria-label="Term" class="flex gap-1">
+      @for (item of terms; track item.value) {
+        <button
+          type="button"
+          class="rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors"
+          [class]="
+            term() === item.value
+              ? 'border-primary-400 bg-primary-500/10 text-primary-600 dark:text-primary-300'
+              : 'border-surface-200 dark:border-surface-700 text-surface-600 dark:text-surface-300 hover:bg-surface-100/80 dark:hover:bg-surface-800/60'
+          "
+          [attr.aria-pressed]="term() === item.value"
+          (click)="setTerm(item.value)"
+        >
+          {{ item.label }}
+        </button>
+      }
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button
+        type="button"
+        class="border-surface-200 dark:border-surface-700 text-surface-600 hover:bg-surface-100/80 dark:hover:bg-surface-800/60 flex size-8 items-center justify-center rounded-lg border"
+        (click)="shift(-1)"
+      >
+        <i class="pi pi-chevron-left text-xs"></i>
+        <span class="sr-only">Previous period</span>
+      </button>
+      <h2
+        class="text-surface-800 dark:text-surface-100 min-w-36 text-center text-sm font-semibold"
+      >
+        {{ period().label }}
+      </h2>
+      <button
+        type="button"
+        class="border-surface-200 dark:border-surface-700 text-surface-600 hover:bg-surface-100/80 dark:hover:bg-surface-800/60 flex size-8 items-center justify-center rounded-lg border disabled:cursor-not-allowed disabled:opacity-40"
+        [disabled]="offset() >= 0"
+        (click)="shift(1)"
+      >
+        <i class="pi pi-chevron-right text-xs"></i>
+        <span class="sr-only">Next period</span>
+      </button>
+      @if (offset() !== 0) {
+        <button
+          type="button"
+          class="border-surface-200 dark:border-surface-700 text-surface-600 dark:text-surface-300 hover:bg-surface-100/80 dark:hover:bg-surface-800/60 rounded-lg border px-3 py-1.5 text-xs font-medium"
+          (click)="offset.set(0)"
+        >
+          Current
+        </button>
+      }
+    </div>
+
+    <div class="ml-auto flex items-center gap-2">
+      <span
+        id="rows-label"
+        class="text-surface-500 dark:text-surface-400 text-xs"
+        >Cell rows</span
+      >
+      <div role="group" aria-labelledby="rows-label" class="flex gap-1">
+        @for (count of rowOptions; track count) {
+          <button
+            type="button"
+            class="flex size-8 items-center justify-center rounded-lg border text-sm font-medium transition-colors"
+            [class]="
+              rows() === count
+                ? 'border-primary-400 bg-primary-500/10 text-primary-600 dark:text-primary-300'
+                : 'border-surface-200 dark:border-surface-700 text-surface-600 dark:text-surface-300 hover:bg-surface-100/80 dark:hover:bg-surface-800/60'
+            "
+            [attr.aria-pressed]="rows() === count"
+            (click)="rows.set(count)"
+          >
+            {{ count }}
+          </button>
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="grid grid-cols-1 gap-4 sm:grid-cols-3" aria-label="Summary">
+    @for (
+      tile of [
+        { label: 'Time spent', icon: 'pi-clock', value: summary().total },
+        {
+          label: 'Goals reached',
+          icon: 'pi-check-circle',
+          value: summary().reached,
+        },
+        { label: 'Most time', icon: 'pi-star', value: summary().top },
+      ];
+      track tile.label
+    ) {
+      <div
+        class="border-surface-200/50 dark:border-surface-700/50 dark:bg-surface-900/70 rounded-xl border bg-white/70 p-4 shadow-sm backdrop-blur-sm"
+      >
+        <div class="mb-1 flex items-center gap-2">
+          <i class="pi text-primary-500 text-sm" [class]="tile.icon"></i>
+          <span class="text-surface-500 dark:text-surface-400 text-sm">{{
+            tile.label
+          }}</span>
+        </div>
+        <p
+          class="text-surface-800 dark:text-surface-100 truncate text-2xl font-bold tabular-nums"
+        >
+          {{ tile.value }}
+        </p>
+      </div>
+    }
+  </section>
+
+  <div class="flex flex-col gap-3">
+    @for (hobby of hobbies(); track hobby.id) {
+      <app-hobby-block
+        [hobby]="hobby"
+        [period]="period()"
+        [rows]="rows()"
+        (weeklyGoalChange)="setWeeklyGoal(hobby.id, $event)"
+      />
+    }
+  </div>
+</div>
