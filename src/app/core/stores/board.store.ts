@@ -2,7 +2,7 @@ import { computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { BoardRepository } from '@core/repositories/board.repository';
 import { DashboardRepository } from '@core/repositories/dashboard.repository';
-import { ErrorHandler } from '@core/services/error-handler';
+import { AppErrorHandler } from '@core/services/error-handler';
 import { NotificationsService } from '@core/services/notifications.service';
 import { BoardState, BoardUpdates } from '@features/boards/models/board.models';
 import {
@@ -51,7 +51,7 @@ export const BoardStore = signalStore(
       boardRepo = inject(BoardRepository),
       dashboardRepo = inject(DashboardRepository),
       authStore = inject(AuthStore),
-      errorHandler = inject(ErrorHandler),
+      errorHandler = inject(AppErrorHandler),
       notify = inject(NotificationsService),
       router = inject(Router),
     ) => {

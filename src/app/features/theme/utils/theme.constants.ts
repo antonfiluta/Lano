@@ -1,6 +1,12 @@
-import { PrimaryColor, SurfaceColor } from '../models/theme.model';
+import {
+  PrimaryColor,
+  SurfaceColor,
+  ThemeMode,
+  ThemeState,
+} from '../models/theme.model';
 
 export const THEME_STORAGE_KEY = 'lano-theme';
+export const DARK_MEDIA_QUERY = '(prefers-color-scheme: dark)';
 
 export const PRIMARY_COLORS: PrimaryColor[] = [
   'emerald',
@@ -145,5 +151,42 @@ export const SURFACE_PALETTES: Record<SurfaceColor, Record<string, string>> = {
     800: '#29444E',
     900: '#183240',
     950: '#0c1920',
+  },
+};
+
+export const DEFAULT_THEME: ThemeState = {
+  mode: ThemeMode.System,
+  primary: 'sky',
+  surface: 'zinc',
+};
+
+export const PRIMARY_COLOR_SCHEME = {
+  light: {
+    primary: {
+      color: '{primary.500}',
+      contrastColor: '#ffffff',
+      hoverColor: '{primary.600}',
+      activeColor: '{primary.700}',
+    },
+    highlight: {
+      background: '{primary.50}',
+      focusBackground: '{primary.100}',
+      color: '{primary.700}',
+      focusColor: '{primary.800}',
+    },
+  },
+  dark: {
+    primary: {
+      color: '{primary.400}',
+      contrastColor: '{surface.900}',
+      hoverColor: '{primary.300}',
+      activeColor: '{primary.200}',
+    },
+    highlight: {
+      background: 'color-mix(in srgb, {primary.400}, transparent 84%)',
+      focusBackground: 'color-mix(in srgb, {primary.400}, transparent 76%)',
+      color: 'rgba(255,255,255,.87)',
+      focusColor: 'rgba(255,255,255,.87)',
+    },
   },
 };

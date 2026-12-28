@@ -1,5 +1,5 @@
 import { Component, computed, inject } from '@angular/core';
-import { ThemeStore } from '@core/stores/theme.store';
+import { AppThemeService } from '@core/services/theme.service';
 import { ThemeMode } from '@features/theme/models/theme.model';
 import { ButtonModule } from 'primeng/button';
 
@@ -10,7 +10,7 @@ import { ButtonModule } from 'primeng/button';
   styleUrl: './theme-switcher.css',
 })
 export class ThemeSwitcher {
-  private store = inject(ThemeStore);
+  private store = inject(AppThemeService);
 
   public modeIcon = computed(() => (this.store.isDark() ? 'moon' : 'sun'));
 

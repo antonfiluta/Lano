@@ -1,5 +1,4 @@
 import { Component, inject } from '@angular/core';
-import { ThemeStore } from '@core/stores/theme.store';
 import { ThemeMode } from '@features/theme/models/theme.model';
 import {
   PRIMARY_COLORS,
@@ -8,6 +7,7 @@ import {
 } from '@features/theme/utils/theme.constants';
 import { SECONDARY_BUTTON } from '@features/settings/utils/settings.styles';
 import { ColorButton } from '@shared/ui/color-button/color-button';
+import { AppThemeService } from '@core/services/theme.service';
 
 @Component({
   selector: 'app-appearance-section',
@@ -20,7 +20,7 @@ import { ColorButton } from '@shared/ui/color-button/color-button';
   },
 })
 export class AppearanceSection {
-  protected readonly store = inject(ThemeStore);
+  protected readonly store = inject(AppThemeService);
 
   protected readonly primaryColors = PRIMARY_COLORS;
   protected readonly surfaceColors = SURFACE_COLORS;

@@ -2,7 +2,6 @@ export interface ThemeState {
   mode: ThemeMode;
   primary: PrimaryColor;
   surface: SurfaceColor;
-  trigger: boolean;
 }
 
 export enum ThemeMode {
@@ -31,11 +30,4 @@ export type PrimaryColor =
   | 'fuchsia';
 
 export type SurfaceColor =
-  | 'slate'
-  | 'gray'
-  | 'zinc'
-  | 'neutral'
-  | 'stone'
-  | 'soho'
-  | 'viva'
-  | 'ocean';
+  'slate' | 'gray' | 'zinc' | 'neutral' | 'stone' | 'soho' | 'viva' | 'ocean';

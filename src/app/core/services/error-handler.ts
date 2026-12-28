@@ -8,7 +8,7 @@ const SILENT_CODES = new Set(['INVALID_SESSION', 'UNAUTHORIZED']);
 @Injectable({
   providedIn: 'root',
 })
-export class ErrorHandler {
+export class AppErrorHandler {
   private notify = inject(NotificationsService);
 
   public handle(error: unknown, context?: string): void {

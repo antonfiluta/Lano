@@ -1,6 +1,5 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
-import { ThemeStore } from '@core/stores/theme.store';
 import { PrimaryColor, SurfaceColor } from '@features/theme/models/theme.model';
 import {
   PRIMARY_COLORS,
@@ -10,6 +9,7 @@ import {
 import { ButtonModule } from 'primeng/button';
 import { PopoverModule } from 'primeng/popover';
 import { ColorButton } from '@shared/ui/color-button/color-button';
+import { AppThemeService } from '@core/services/theme.service';
 
 @Component({
   selector: 'app-color-switcher',
@@ -18,7 +18,7 @@ import { ColorButton } from '@shared/ui/color-button/color-button';
   styleUrl: './color-switcher.css',
 })
 export class ColorSwitcher {
-  protected store = inject(ThemeStore);
+  protected store = inject(AppThemeService);
 
   protected primaryColors = PRIMARY_COLORS;
   protected surfaceColors = SURFACE_COLORS;

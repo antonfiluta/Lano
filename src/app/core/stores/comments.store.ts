@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import { CommentRepository } from '@core/repositories/comment.repository';
-import { ErrorHandler } from '@core/services/error-handler';
+import { AppErrorHandler } from '@core/services/error-handler';
 import { CommentsState } from '@features/tasks/models/comments.models';
 import { patchState, signalStore, withMethods, withState } from '@ngrx/signals';
 import { firstValueFrom } from 'rxjs';
@@ -21,7 +21,7 @@ export const CommentsStore = signalStore(
     (
       store,
       repo = inject(CommentRepository),
-      errorHandler = inject(ErrorHandler),
+      errorHandler = inject(AppErrorHandler),
       taskStore = inject(TaskStore),
     ) => {
       const ids = () => {

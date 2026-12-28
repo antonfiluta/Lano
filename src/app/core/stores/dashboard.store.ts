@@ -1,6 +1,6 @@
 import { computed, inject } from '@angular/core';
 import { DashboardRepository } from '@core/repositories/dashboard.repository';
-import { ErrorHandler } from '@core/services/error-handler';
+import { AppErrorHandler } from '@core/services/error-handler';
 import { DashboardState } from '@features/dashboard/models/dashboard.models';
 import {
   patchState,
@@ -39,7 +39,7 @@ export const DashboardStore = signalStore(
       store,
       repo = inject(DashboardRepository),
       authStore = inject(AuthStore),
-      errorHandler = inject(ErrorHandler),
+      errorHandler = inject(AppErrorHandler),
     ) => {
       const timeZone = (): string =>
         Intl.DateTimeFormat().resolvedOptions().timeZone;

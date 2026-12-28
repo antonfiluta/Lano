@@ -13,22 +13,20 @@ import { providePrimeNG } from 'primeng/config';
 import { routes } from './app.routes';
 import { AuthStore } from '@core/stores/auth.store';
 import Aura from '@primeuix/themes/aura';
-import { ThemeStore } from '@core/stores/theme.store';
 import { MessageService } from 'primeng/api';
 import { AppTitleStrategy } from '@core/services/title.strategy';
-import {
-  provideHttpClient,
-  withFetch,
-  withInterceptors,
-} from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { apiInterceptor } from '@core/interceptors/api.interceptor';
+import { provideStore } from '@ngrx/store';
+import { provideEffects } from '@ngrx/effects';
+import { AppThemeService } from '@core/services/theme.service';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     { provide: TitleStrategy, useClass: AppTitleStrategy },
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes, withComponentInputBinding()),
-    provideHttpClient(withFetch(), withInterceptors([apiInterceptor])),
+    provideHttpClient(withInterceptors([apiInterceptor])),
     providePrimeNG({
       theme: {
         preset: Aura,
@@ -39,8 +37,10 @@ export const appConfig: ApplicationConfig = {
     }),
     MessageService,
     provideAppInitializer(() => {
-      inject(ThemeStore);
+      inject(AppThemeService);
       inject(AuthStore);
     }),
+    provideStore(),
+    provideEffects([]),
   ],
 };

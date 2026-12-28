@@ -1,6 +1,6 @@
 import { computed, inject } from '@angular/core';
 import { TaskRepository } from '@core/repositories/task.repository';
-import { ErrorHandler } from '@core/services/error-handler';
+import { AppErrorHandler } from '@core/services/error-handler';
 import {
   CreateTaskPayload,
   MoveInListPayload,
@@ -147,7 +147,7 @@ export const TaskStore = signalStore(
     (
       store,
       taskRepo = inject(TaskRepository),
-      errorHandler = inject(ErrorHandler),
+      errorHandler = inject(AppErrorHandler),
     ) => {
       const withLoading = async (fn: () => Promise<Partial<TasksState>>) => {
         patchState(store, { isLoading: true, error: false });

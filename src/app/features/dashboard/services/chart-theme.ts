@@ -6,7 +6,7 @@ import {
   Injectable,
   signal,
 } from '@angular/core';
-import { ThemeStore } from '@core/stores/theme.store';
+import { AppThemeService } from '@core/services/theme.service';
 
 export interface ChartPalette {
   text: string;
@@ -26,7 +26,7 @@ export interface ChartPalette {
 // Canvas cannot use CSS variables, so we read their real values from the page.
 @Injectable({ providedIn: 'root' })
 export class ChartTheme {
-  private readonly theme = inject(ThemeStore);
+  private readonly theme = inject(AppThemeService);
   private readonly document = inject(DOCUMENT);
   private readonly version = signal(0);
 

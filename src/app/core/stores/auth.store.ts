@@ -3,7 +3,7 @@ import { computed, inject } from '@angular/core';
 import { AuthRepository } from '@core/repositories/auth.repository';
 import { UserRepository } from '@core/repositories/user.repository';
 import { AuthSessionService } from '@core/services/auth-session.service';
-import { ErrorHandler } from '@core/services/error-handler';
+import { AppErrorHandler } from '@core/services/error-handler';
 import { NotificationsService } from '@core/services/notifications.service';
 import {
   AuthResponse,
@@ -73,7 +73,7 @@ export const AuthStore = signalStore(
       authRepo = inject(AuthRepository),
       userRepo = inject(UserRepository),
       session = inject(AuthSessionService),
-      errorHandler = inject(ErrorHandler),
+      errorHandler = inject(AppErrorHandler),
       notify = inject(NotificationsService),
       redirectService = inject(RedirectService),
     ) => {

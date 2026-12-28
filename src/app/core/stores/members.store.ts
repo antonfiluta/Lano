@@ -1,7 +1,7 @@
 import { computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { MemberRepository } from '@core/repositories/member.repository';
-import { ErrorHandler } from '@core/services/error-handler';
+import { AppErrorHandler } from '@core/services/error-handler';
 import { NotificationsService } from '@core/services/notifications.service';
 import {
   AssignableRole,
@@ -45,7 +45,7 @@ export const MembersStore = signalStore(
       repo = inject(MemberRepository),
       authStore = inject(AuthStore),
       boardStore = inject(BoardStore),
-      errorHandler = inject(ErrorHandler),
+      errorHandler = inject(AppErrorHandler),
       notify = inject(NotificationsService),
       router = inject(Router),
     ) => {
